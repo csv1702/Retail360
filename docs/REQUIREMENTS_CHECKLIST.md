@@ -52,8 +52,8 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
   - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/promotions.csv
 - [x] 3.6 Save the data as CSV files
   - Where implemented: data/batch1/*.csv and data/batch2/*.csv (committed, 2.8 MB)
-- [ ] 3.7 Place the CSV files in cloud storage or a Snowflake stage
-  - Where implemented: CSVs exist locally (data/batch1, data/batch2); upload to the stage happens in Phase 3. Not ticked yet
+- [x] 3.7 Place the CSV files in cloud storage or a Snowflake stage
+  - Where implemented:  data/batch1/*.csv uploaded to @RETAIL360.RAW.STG_RETAIL360/batch1/ (command in snowflake/04_load_batch1.sql header; 5 files listed in stage and directory table)
 - [x] 3.8 Keep the method repeatable (a script or a documented process), so a second batch can be produced later for the refresh simulation
   - Where implemented: data_generation/generate_data.py --batch 1|2, SEED in config.py; byte-identical across two clean runs (SHA-256 verified); docs/data_generation.md
 - [x] 3.9 Review the files and profile them before loading (row counts, nulls, duplicates, value ranges)
@@ -72,37 +72,37 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 ## 4. Set Up Data Warehouse
 
 - [x] 4.1 Use Snowflake Snowsight and SnowSQL (a Snowflake trial account is sufficient)
-  - Where implemented: snow CLI connection `retail360` verified (Phase 0); SQL run via `snow sql -c retail360`
+  - Where implemented: snow CLI connection `retail360` verified (Phase 0); SQL run via `snow sql -c retail360`; all Phase 3 scripts run with snow sql -c retail360 as ROLE_ENGINEER
 - [x] 4.2 Create a database (RETAIL360)
-  - Where implemented: Database RETAIL360 exists (user-created, verified); script to follow in snowflake/ (Phase 3)
+  - Where implemented: Database RETAIL360 exists (user-created, verified); script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.3 Schema RAW - original CSV data, loaded as-is
-  - Where implemented: Schema RETAIL360.RAW exists (verified); script to follow in snowflake/ (Phase 3)
+  - Where implemented: Schema RETAIL360.RAW exists (verified); script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup); snowflake/03_raw_tables.sql (5 RAW tables, all VARCHAR, loaded as-is, verified 5/5 PASS)
 - [x] 4.4 Schema STAGING - cleaned and standardized tables
-  - Where implemented: Schema RETAIL360.STAGING exists (verified); script to follow in snowflake/ (Phase 3)
+  - Where implemented: Schema RETAIL360.STAGING exists (verified); script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.5 Schema INTERMEDIATE - derived metrics and business logic
-  - Where implemented: Schema RETAIL360.INTERMEDIATE exists (verified); script to follow in snowflake/ (Phase 3)
+  - Where implemented: Schema RETAIL360.INTERMEDIATE exists (verified); script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.6 Schema MARTS - final dimension and fact tables for analytics
-  - Where implemented: Schema RETAIL360.MARTS exists (verified); script to follow in snowflake/ (Phase 3)
+  - Where implemented: Schema RETAIL360.MARTS exists (verified); script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.7 Naming: ROLE_ for roles
-  - Where implemented: Roles ROLE_ENGINEER, ROLE_ANALYST exist (verified); grants script to follow in snowflake/ (Phase 3)
+  - Where implemented: Roles ROLE_ENGINEER, ROLE_ANALYST exist (verified); grants script to follow in snowflake/ (Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.8 Naming: WH_ for warehouses
-  - Where implemented: Warehouse WH_RETAIL360 (snowflake/00_warehouse_fix_accountadmin.sql)
-- [ ] 4.9 Naming: FF_ for file formats
-  - Where implemented:
-- [ ] 4.10 Naming: STG_ for stages
-  - Where implemented:
+  - Where implemented: Warehouse WH_RETAIL360 (snowflake/00_warehouse_fix_accountadmin.sql) snowflake/01_roles_wh_db.sql (record of the manual setup)
+- [x] 4.9 Naming: FF_ for file formats
+  - Where implemented: snowflake/02_file_formats_stage.sql (FF_CSV_RAW)
+- [x] 4.10 Naming: STG_ for stages
+  - Where implemented: snowflake/02_file_formats_stage.sql (STG_RETAIL360)
 - [ ] 4.11 Naming: SP_ for stored procedures
   - Where implemented:
 - [ ] 4.12 Naming: TSK_ for tasks
   - Where implemented:
 - [ ] 4.13 Naming: AUDIT_LOG for the audit table
   - Where implemented:
-- [ ] 4.14 Create the file formats
-  - Where implemented:
-- [ ] 4.15 Create an external or internal stage
-  - Where implemented:
-- [ ] 4.16 Load the datasets into RAW tables using COPY INTO
-  - Where implemented:
+- [x] 4.14 Create the file formats
+  - Where implemented: snowflake/02_file_formats_stage.sql (FF_CSV_RAW: header row, comma, optional quotes, empty field -> NULL)
+- [x] 4.15 Create an external or internal stage
+  - Where implemented: snowflake/02_file_formats_stage.sql (internal named stage STG_RETAIL360 with directory table; batch1/ loaded, batch2/ empty)
+- [x] 4.16 Load the datasets into RAW tables using COPY INTO
+  - Where implemented: snowflake/04_load_batch1.sql (5 COPY INTO statements, 0 errors); verified by snowflake/05_verify_raw_load.sql (row counts 5/5 PASS)
 - [ ] 4.17 Stored procedure (Snowflake Scripting) that loads new files from the stage into the RAW tables
   - Where implemented:
 - [ ] 4.18 Stored procedure handles errors
@@ -110,11 +110,11 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 - [ ] 4.19 Stored procedure records each run in an audit table (table name, file name, rows loaded, rows rejected, status, load time)
   - Where implemented:
 - [x] 4.20 Dedicated virtual warehouse (X-Small, auto-suspend enabled)
-  - Where implemented: snowflake/00_warehouse_fix_accountadmin.sql (verified STANDARD, X-Small, auto_suspend 60, auto_resume true)
+  - Where implemented: snowflake/00_warehouse_fix_accountadmin.sql (verified STANDARD, X-Small, auto_suspend 60, auto_resume true) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.21 At least two roles: one for engineering (read/write)
-  - Where implemented: ROLE_ENGINEER: full create/modify on all 4 schemas + USAGE/OPERATE/MODIFY on WH_RETAIL360 (verified; grants script in Phase 3)
+  - Where implemented: ROLE_ENGINEER: full create/modify on all 4 schemas + USAGE/OPERATE/MODIFY on WH_RETAIL360 (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.22 At least two roles: one for analysts (read-only on MARTS)
-  - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3)
+  - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [ ] 4.23 Run a Time Travel query on one table
   - Where implemented:
 - [ ] 4.24 Run a zero-copy clone on one table

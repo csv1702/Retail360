@@ -23,18 +23,17 @@ One phase at a time; wait for approval between phases.
 - [x] Profiling script/report: row counts, nulls, duplicates, value ranges [3.9]
 - [x] Batch 2 mode: new orders and order items, plus a few price, loyalty-score, city and email changes [7.4, 7.5] (files produced; loading is Phase 11)
 
-## Phase 3 - Snowflake objects and initial load
-- [ ] 01 roles and grants script (ROLE_ENGINEER read/write, ROLE_ANALYST read-only on MARTS) [4.7, 4.21, 4.22, 8.2]
-- [ ] 02 warehouse (X-Small, auto-suspend), database, schemas scripts [4.2-4.6, 4.8, 4.20]
-- [ ] 03 file formats (FF_) [4.9, 4.14]
-- [ ] 04 stage (STG_), internal or external [4.10, 4.15]
-- [ ] 05 RAW tables (loaded as-is) [4.3]
-- [ ] **[YOU]** Optionally review objects/stage in Snowsight [4.1]
-- [ ] Upload batch 1 CSVs to stage (`snow stage copy`) [3.7]
-- [ ] Initial COPY INTO RAW tables [4.16]
-- [ ] Time Travel query and zero-copy clone on one table, with written note on project use [4.23-4.25]
+## Phase 3 - Snowflake objects and initial load (done 2026-12-11, except the [YOU] review)
+- [x] 01_roles_wh_db.sql: record of roles, warehouse, database, schemas, grants (not executed; documents the manual setup) [4.2-4.8, 4.20-4.22, 8.2]
+- [x] 02_file_formats_stage.sql: FF_CSV_RAW and internal stage STG_RETAIL360 with directory table [4.9, 4.10, 4.14, 4.15]
+- [x] 03_raw_tables.sql: 5 RAW tables, all VARCHAR plus _source_file, _loaded_at (IF NOT EXISTS) [4.3]
+- [ ] **[YOU]** Check 01_roles_wh_db.sql against what you ran by hand; optionally review the stage and tables in Snowsight [4.1]
+- [x] Upload batch 1 CSVs to the stage (`snow stage copy`, one command per file) [3.7]
+- [x] 04_load_batch1.sql: COPY INTO the 5 RAW tables with _source_file and _loaded_at [4.16]
+- [x] 05_verify_raw_load.sql: row counts vs CSV (PASS/FAIL), shape guard, defect counts vs manifest, COPY_HISTORY, credits
 
 ## Phase 4 - Load stored procedure and audit
+- [ ] Time Travel query and zero-copy clone on one table, with a written note on how they are used in this project [4.23-4.25] (moved here from Phase 3; Time Travel retention is 1 day, so run it right after a change)
 - [ ] AUDIT_LOG table (table name, file name, rows loaded, rows rejected, status, load time) [4.13, 4.19]
 - [ ] SP_ load procedure (Snowflake Scripting): loads new files from stage into RAW [4.11, 4.17]
 - [ ] Error handling in the procedure [4.18]

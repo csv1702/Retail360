@@ -8,6 +8,7 @@
 - Phase 0 complete: connection, schemas, roles, grants and warehouse (standard X-Small, auto-suspend 60s) verified
 - Phase 1 complete (2026-12-11): docs/data_model.md with 5 entities, Mermaid ERD, KPI definitions and decisions D1-D13 all resolved. Ticked 2.1-2.8
 - Phase 2 complete (2026-12-11): data_generation/{config,generate_data,profile_data}.py; data/batch1 and data/batch2; docs/data_generation.md and docs/data_profile_batch{1,2}.md. Profile checks: batch 1 57/57, batch 2 48/48. Two clean runs of both batches gave identical SHA-256 for all 14 files. Ticked 3.1-3.6, 3.8-3.14, 8.1
+- Phase 3 complete (2026-12-11, except the [YOU] review of 01): snowflake/01-05 scripts; FF_CSV_RAW, STG_RETAIL360 (internal, directory table), 5 RAW tables; batch 1 uploaded and loaded with COPY INTO, 0 errors. Ticked 3.7, 4.9, 4.10, 4.14, 4.15, 4.16 and recorded scripts for 4.2-4.8, 4.20-4.22 (checklist now 39 of 115)
 - Python virtual environment `.venv` with dbt-core, dbt-snowflake, pandas, numpy, faker, streamlit
 - docs/requirements.md created (verbatim copy of capstone assignment)
 - docs/REQUIREMENTS_CHECKLIST.md created (115 items)
@@ -40,16 +41,49 @@
 - 2026-12-11 (Phase 2): Phase 5 staging must pick the LATEST batch version of a changed customer/product row (batch 1 and 2 rows sit side by side in RAW)
 - 2026-12-11 (Phase 2): hot products are set to 8x the average product weight (first attempt used 8x their own random weight and one hot product missed HIGH_DEMAND; fixed)
 
+- 2026-12-11 (Phase 3): **Column-count conflict, option A chosen by user.** Snowflake ignores ERROR_ON_COLUMN_COUNT_MISMATCH when COPY uses a SELECT (needed for METADATA$FILENAME), so the option stays TRUE in FF_CSV_RAW as documented intent and row shape is checked after loading by 05_verify_raw_load.sql (no NULL keys, no NULL last required column, no header row loaded). Limit: for order_items the last column promotion_id is legitimately empty, so unit_price is guarded instead; a row short only by promotion_id would go unnoticed
+- 2026-12-11 (Phase 3): FF_CSV_RAW uses CREATE OR REPLACE (holds no data); stage and RAW tables use IF NOT EXISTS only. Table names RAW.CUSTOMERS, PRODUCTS, ORDERS, ORDER_ITEMS, PROMOTIONS; stage RAW.STG_RETAIL360; format RAW.FF_CSV_RAW
+- 2026-12-11 (Phase 3): empty CSV fields load as SQL NULL, not '' (EMPTY_FIELD_AS_NULL = TRUE, verified: 0 empty strings, 0 space-only values). Staging should use NULLIF(TRIM(x), '') which handles both
+- 2026-12-11 (Phase 3): COPY uses ON_ERROR = ABORT_STATEMENT for the first load (RAW is all VARCHAR so only structural errors are possible); the Phase 4 procedure will use a softer setting and record rejected rows in AUDIT_LOG. FORCE is never used: Snowflake's 64-day per-table load metadata (file name + ETag) prevents the same file loading twice
+- 2026-12-11 (Phase 3): `_source_file` holds the path relative to the stage root (batch1/customers.csv); `_loaded_at` is TIMESTAMP_LTZ
+- 2026-12-11 (Phase 3): `snow stage copy` rejected a quoted glob on Windows ("unexpected extra arguments"), so the 5 CSVs are uploaded one command per file; no --overwrite and no --auto-compress, so names stay exact and the _*.json helper files are not staged
+- 2026-12-11 (Phase 3): 01_roles_wh_db.sql is a record only (reconstructed from SHOW GRANTS, `<your_user>` placeholder), never run by Claude; user will check it against what they ran by hand. No real username or account identifier is in any file (grep-verified)
+- 2026-12-11 (Phase 3): added 05_verify_raw_load.sql (read-only checks) as a separate file; Time Travel and zero-clone (4.23-4.25) moved from Phase 3 to Phase 4 in PLAN.md at the user's request. Time Travel retention is 1 day on all objects, so run the demo right after a change
+- 2026-12-11 (Phase 3): the STAGE was created with ENCRYPTION = SNOWFLAKE_SSE (type shows "INTERNAL NO CSE"); creation and directory-table listing worked without error
+
 ## Next
-- Phase 3: Snowflake objects and initial load (numbered SQL scripts, file formats, stage, RAW tables, upload batch 1, COPY INTO, Time Travel and clone) - awaiting user go-ahead
+- **User:** check snowflake/01_roles_wh_db.sql against what you ran by hand; optionally look at the stage and RAW tables in Snowsight
+- Phase 4: AUDIT_LOG table, SP_ load procedure with error handling, Time Travel and zero-copy clone (4.23-4.25) - awaiting user go-ahead
 
 ## Issues
 - **RESOLVED 2026-12-10 (was conflict with 4.20):** WH_RETAIL360 is `type: ADAPTIVE` (size and auto_suspend are null), owned by ACCOUNTADMIN. Requirement says X-Small with auto-suspend enabled. ROLE_ENGINEER cannot alter it (only USAGE and OPERATE). User ran snowflake/00_warehouse_fix_accountadmin.sql; verified STANDARD, X-Small, auto_suspend 60, auto_resume true, grants OK.
 - RESOLVED: connection lives in the `snow` CLI config (`~/.snowflake/config.toml`, connection `retail360`, key-pair JWT). No `.env` exists yet; create it in Phase 5 only if the dbt profile needs env vars.
-- ROLE_ANALYST has future SELECT grants on MARTS tables and views (good for 4.22), but ROLE_ENGINEER's write grants were seen only at schema level (CREATE/MODIFY); table-level privileges will be confirmed in Phase 3.
+- RESOLVED in Phase 3: ROLE_ENGINEER created the file format, stage and 5 tables in RAW and loaded them, so its write access to RAW is proven. Write access to STAGING/INTERMEDIATE/MARTS is still to be proven in Phases 5-7.
 
 ## Phase 0 verification (2026-12-10)
 - `snow connection test -c retail360`: OK, role ROLE_ENGINEER, warehouse WH_RETAIL360, database RETAIL360
 - Schemas present: RAW, STAGING, INTERMEDIATE, MARTS (plus PUBLIC). Roles present: ROLE_ENGINEER, ROLE_ANALYST
 - No tables, stages or file formats exist yet in RETAIL360
 - Ticked in checklist: 4.1-4.8, 4.20-4.22 (existing objects verified). Their scripts are still to be written in Phase 3 [8.2]
+
+## How each script works (Phase 3)
+- `01_roles_wh_db.sql`: record only. Creates ROLE_ENGINEER/ROLE_ANALYST, the standard X-Small WH_RETAIL360, database RETAIL360 and four schemas, and the grants (engineer all; analyst read-only on MARTS). Written with IF NOT EXISTS so it is re-runnable, but it needs ACCOUNTADMIN and is never part of the pipeline
+- `02_file_formats_stage.sql`: creates FF_CSV_RAW (header skipped, comma, optional quotes, empty field -> NULL, no trimming, no escape handling, UTF-8) and the internal stage STG_RETAIL360 with a directory table
+- `03_raw_tables.sql`: five all-VARCHAR tables in CSV column order plus `_source_file` and `_loaded_at`, no keys or NOT NULL, so duplicates and blanks load as-is
+- `04_load_batch1.sql`: header lists the five `snow stage copy` upload commands; then refreshes the directory table and runs five `COPY INTO ... FROM (SELECT $1.., METADATA$FILENAME, CURRENT_TIMESTAMP())` statements, one per file
+- `05_verify_raw_load.sql`: read-only. Stage listing, row counts vs CSV with PASS/FAIL, shape guard, five sample rows per table, defect counts vs manifest, COPY_HISTORY, warehouse credits
+
+## Phase 3 verification results (2026-12-11)
+- Stage: 5 files in batch1/ (customers 135,417 bytes; products 7,922; orders 953,196; order_items 1,453,878; promotions 417), also listed in the directory table; batch2/ empty
+- Row counts (CSV data rows = RAW rows, 1 source file each): customers 2,040; products 202; orders 25,250; order_items 60,369; promotions 9; total 87,870. **5/5 PASS**, so duplicates are still in RAW
+- Shape guard: 0 NULL keys, 0 NULL last-column values, 0 header rows loaded in all 5 tables. **5/5 PASS**
+- COPY_HISTORY: 5 files, status Loaded, rows parsed = rows loaded for each, 0 errors
+- Defects (data/batch1/_defects_manifest.json vs RAW), all **PASS**:
+  | Defect | Manifest | In RAW |
+  |---|---|---|
+  | blank city (customers) | 20 | 20 (all NULL, 0 empty strings) |
+  | blank email (customers, on duplicate copies) | 20 | 20 (all NULL, 0 empty strings) |
+  | non-canonical status (orders, case/padding) | 250 | 250 (13 variants, e.g. `[completed ]`, `[COMPLETED]`, `[ Completed ]`) |
+  Also: order_items.promotion_id NULL = 57,935 (matches the 57,935 empty fields counted in the CSV beforehand)
+- Credits: the query was allowed for ROLE_ENGINEER; WH_RETAIL360 shows **0.000155 credits** over the last 3 days (the figure can lag; the user can confirm in Snowsight, Admin > Cost Management)
+
