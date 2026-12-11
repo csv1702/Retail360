@@ -1,0 +1,257 @@
+# Retail360 Requirements Checklist
+
+Derived from `requirements.md` (source of truth). Fill in "Where implemented:" as we build.
+
+## 1. Define the Domain and Scope
+
+- [ ] 1.1 Focus on Retail Analytics: Customers, Orders, Products, Promotions, and Revenue
+  - Where implemented:
+- [ ] 1.2 Identify the business objectives and the metrics behind them
+  - Where implemented: Metrics defined (formulas, grain, sources) in docs/data_model.md section 3; not ticked until the KPIs are delivered
+- [ ] 1.3 Customer 360 view: lifetime value (LTV), last purchase, loyalty tier
+  - Where implemented:
+- [ ] 1.4 Sales performance: top-selling products, revenue trends by category and month
+  - Where implemented:
+- [ ] 1.5 Order health: cancellation rate, return rate, average order value (AOV), repeat purchase rate
+  - Where implemented:
+- [ ] 1.6 Inventory alerts: low-stock and high-demand products
+  - Where implemented:
+- [ ] 1.7 Promotion impact: revenue and units sold during vs outside a promotion window
+  - Where implemented:
+
+## 2. Design the Data Model
+
+- [x] 2.1 Entity Customers - customer ID, name, email, city, registration date, loyalty score
+  - Where implemented: docs/data_model.md section 1.1 (final, decisions D2, D10-D12 approved)
+- [x] 2.2 Entity Products - product ID, name, category, price, stock quantity, reorder level
+  - Where implemented: docs/data_model.md section 1.2 (final, decisions D10-D12 approved)
+- [x] 2.3 Entity Orders - order ID, customer ID, order date, status (Completed / Cancelled / Returned), order total
+  - Where implemented: docs/data_model.md section 1.3 (final, decisions D6, D11 approved)
+- [x] 2.4 Entity Order Items - order item ID, order ID, product ID, quantity, unit price, promotion ID (optional)
+  - Where implemented: docs/data_model.md section 1.4 (final, decision D6 approved)
+- [x] 2.5 Entity Promotions - promotion ID, discount %, applicable category, start date, end date
+  - Where implemented: docs/data_model.md section 1.5 (final, decision D6 approved)
+- [x] 2.6 Identify the relationships between the entities
+  - Where implemented: docs/data_model.md section 2 ("Relationships in words" and join paths)
+- [x] 2.7 Create an entity-relationship diagram (ERD) to visualize relationships and dependencies
+  - Where implemented: docs/data_model.md section 2 (Mermaid ERD; a rendered export may be added in Phase 12 [8.5])
+- [x] 2.8 Define primary and foreign keys for joins and analytics
+  - Where implemented: docs/data_model.md section 1 (PK/FK per entity, join paths in section 2); enforced later by dbt tests [5.26-5.28]
+
+## 3. Generate or Collect Data
+
+- [ ] 3.1 Source the Customers dataset
+  - Where implemented:
+- [ ] 3.2 Source the Products dataset
+  - Where implemented:
+- [ ] 3.3 Source the Orders dataset
+  - Where implemented:
+- [ ] 3.4 Source the Order Items dataset
+  - Where implemented:
+- [ ] 3.5 Source the Promotions dataset
+  - Where implemented:
+- [ ] 3.6 Save the data as CSV files
+  - Where implemented:
+- [ ] 3.7 Place the CSV files in cloud storage or a Snowflake stage
+  - Where implemented:
+- [ ] 3.8 Keep the method repeatable (a script or a documented process), so a second batch can be produced later for the refresh simulation
+  - Where implemented:
+- [ ] 3.9 Review the files and profile them before loading (row counts, nulls, duplicates, value ranges)
+  - Where implemented:
+- [ ] 3.10 Spend per customer is skewed (a small share of customers drives most of the revenue)
+  - Where implemented:
+- [ ] 3.11 Monthly seasonality in order volume (e.g. festive-season peak)
+  - Where implemented:
+- [ ] 3.12 About 5-8% cancelled orders and 3-5% returned orders
+  - Where implemented:
+- [ ] 3.13 A few products below their reorder level, and a few with unusually high sales
+  - Where implemented:
+- [ ] 3.14 Promotion windows that visibly lift sales for the applicable category
+  - Where implemented:
+
+## 4. Set Up Data Warehouse
+
+- [x] 4.1 Use Snowflake Snowsight and SnowSQL (a Snowflake trial account is sufficient)
+  - Where implemented: snow CLI connection `retail360` verified (Phase 0); SQL run via `snow sql -c retail360`
+- [x] 4.2 Create a database (RETAIL360)
+  - Where implemented: Database RETAIL360 exists (user-created, verified); script to follow in snowflake/ (Phase 3)
+- [x] 4.3 Schema RAW - original CSV data, loaded as-is
+  - Where implemented: Schema RETAIL360.RAW exists (verified); script to follow in snowflake/ (Phase 3)
+- [x] 4.4 Schema STAGING - cleaned and standardized tables
+  - Where implemented: Schema RETAIL360.STAGING exists (verified); script to follow in snowflake/ (Phase 3)
+- [x] 4.5 Schema INTERMEDIATE - derived metrics and business logic
+  - Where implemented: Schema RETAIL360.INTERMEDIATE exists (verified); script to follow in snowflake/ (Phase 3)
+- [x] 4.6 Schema MARTS - final dimension and fact tables for analytics
+  - Where implemented: Schema RETAIL360.MARTS exists (verified); script to follow in snowflake/ (Phase 3)
+- [x] 4.7 Naming: ROLE_ for roles
+  - Where implemented: Roles ROLE_ENGINEER, ROLE_ANALYST exist (verified); grants script to follow in snowflake/ (Phase 3)
+- [x] 4.8 Naming: WH_ for warehouses
+  - Where implemented: Warehouse WH_RETAIL360 (snowflake/00_warehouse_fix_accountadmin.sql)
+- [ ] 4.9 Naming: FF_ for file formats
+  - Where implemented:
+- [ ] 4.10 Naming: STG_ for stages
+  - Where implemented:
+- [ ] 4.11 Naming: SP_ for stored procedures
+  - Where implemented:
+- [ ] 4.12 Naming: TSK_ for tasks
+  - Where implemented:
+- [ ] 4.13 Naming: AUDIT_LOG for the audit table
+  - Where implemented:
+- [ ] 4.14 Create the file formats
+  - Where implemented:
+- [ ] 4.15 Create an external or internal stage
+  - Where implemented:
+- [ ] 4.16 Load the datasets into RAW tables using COPY INTO
+  - Where implemented:
+- [ ] 4.17 Stored procedure (Snowflake Scripting) that loads new files from the stage into the RAW tables
+  - Where implemented:
+- [ ] 4.18 Stored procedure handles errors
+  - Where implemented:
+- [ ] 4.19 Stored procedure records each run in an audit table (table name, file name, rows loaded, rows rejected, status, load time)
+  - Where implemented:
+- [x] 4.20 Dedicated virtual warehouse (X-Small, auto-suspend enabled)
+  - Where implemented: snowflake/00_warehouse_fix_accountadmin.sql (verified STANDARD, X-Small, auto_suspend 60, auto_resume true)
+- [x] 4.21 At least two roles: one for engineering (read/write)
+  - Where implemented: ROLE_ENGINEER: full create/modify on all 4 schemas + USAGE/OPERATE/MODIFY on WH_RETAIL360 (verified; grants script in Phase 3)
+- [x] 4.22 At least two roles: one for analysts (read-only on MARTS)
+  - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3)
+- [ ] 4.23 Run a Time Travel query on one table
+  - Where implemented:
+- [ ] 4.24 Run a zero-copy clone on one table
+  - Where implemented:
+- [ ] 4.25 Note how you would use Time Travel and zero-copy clone in this project
+  - Where implemented:
+
+## 5. Implement ELT Transformations Using dbt
+
+- [ ] 5.1 Build the dbt project
+  - Where implemented:
+- [ ] 5.2 Use the dbt_utils package for common tests and helper macros
+  - Where implemented:
+- [ ] 5.3 Organise the project into folders for each layer (staging, intermediate, marts, snapshots)
+  - Where implemented:
+- [ ] 5.4 sources.yml pointing to the RAW tables
+  - Where implemented:
+- [ ] 5.5 Naming: stg_ prefix for staging models
+  - Where implemented:
+- [ ] 5.6 Naming: int_ prefix for intermediate models
+  - Where implemented:
+- [ ] 5.7 Naming: dim_ and fct_ prefixes for marts models
+  - Where implemented:
+- [ ] 5.8 Naming: snap_ prefix for snapshots
+  - Where implemented:
+- [ ] 5.9 Staging: clean and standardize customers
+  - Where implemented:
+- [ ] 5.10 Staging: clean and standardize products
+  - Where implemented:
+- [ ] 5.11 Staging: clean and standardize orders
+  - Where implemented:
+- [ ] 5.12 Staging: clean and standardize order items
+  - Where implemented:
+- [ ] 5.13 Staging: clean and standardize promotions
+  - Where implemented:
+- [ ] 5.14 Staging cleaning covers data types, casing, null handling, duplicate removal, status values
+  - Where implemented:
+- [ ] 5.15 int_customer_ltv: total spend, order count, AOV, last purchase date, days since last purchase, loyalty tier (e.g. Bronze / Silver / Gold)
+  - Where implemented:
+- [ ] 5.16 int_order_metrics: per customer and per month - total, cancelled and returned orders, cancellation rate, return rate, repeat purchase flag
+  - Where implemented:
+- [ ] 5.17 int_product_stock_status: units sold in the last 30 days, estimated days of stock left, LOW_STOCK and HIGH_DEMAND flags
+  - Where implemented:
+- [ ] 5.18 int_promotion_performance: revenue and units during vs outside the promotion window, uplift %
+  - Where implemented:
+- [ ] 5.19 Marts: dim_customers
+  - Where implemented:
+- [ ] 5.20 Marts: dim_products
+  - Where implemented:
+- [ ] 5.21 Marts: dim_promotions
+  - Where implemented:
+- [ ] 5.22 Marts: fct_orders
+  - Where implemented:
+- [ ] 5.23 Marts: fct_order_items
+  - Where implemented:
+- [ ] 5.24 Snapshot - Customers: city, email, loyalty score changes
+  - Where implemented:
+- [ ] 5.25 Snapshot - Products: price and category changes
+  - Where implemented:
+- [ ] 5.26 dbt test: unique on key columns
+  - Where implemented:
+- [ ] 5.27 dbt test: not_null on key columns
+  - Where implemented:
+- [ ] 5.28 dbt test: relationships on key columns
+  - Where implemented:
+- [ ] 5.29 dbt test: accepted_values on key columns
+  - Where implemented:
+- [ ] 5.30 At least two custom business-rule tests
+  - Where implemented:
+- [ ] 5.31 Document models and columns
+  - Where implemented:
+- [ ] 5.32 Generate the dbt docs
+  - Where implemented:
+
+## 6. Analytics and Visualization
+
+- [ ] 6.1 Build the dashboard as a Streamlit app inside Snowflake (Snowsight - Projects - Streamlit)
+  - Where implemented:
+- [ ] 6.2 Dashboard reads from the MARTS schema
+  - Where implemented:
+- [ ] 6.3 Page Customer 360: LTV, last purchase, loyalty tier, order history
+  - Where implemented:
+- [ ] 6.4 Page Sales and revenue: top products, revenue trend by category and month, AOV
+  - Where implemented:
+- [ ] 6.5 Page Inventory monitoring: low-stock and high-demand alerts
+  - Where implemented:
+- [ ] 6.6 Page Promotion impact: uplift by promotion and category
+  - Where implemented:
+- [ ] 6.7 Interactive filter: date range
+  - Where implemented:
+- [ ] 6.8 Interactive filter: product category
+  - Where implemented:
+- [ ] 6.9 Interactive filter: loyalty tier
+  - Where implemented:
+- [ ] 6.10 Interactive filter: promotion
+  - Where implemented:
+- [ ] 6.11 (Optional) Connect Power BI to the MARTS schema for a second view of the same KPIs
+  - Where implemented:
+
+## 7. Automation
+
+- [ ] 7.1 Schedule the data refresh in Snowflake using Tasks (e.g. a daily task that calls the load stored procedure to bring newly arrived files into RAW)
+  - Where implemented:
+- [ ] 7.2 After each load, run dbt build from the command line (models, tests and snapshots together)
+  - Where implemented:
+- [ ] 7.3 Review the test results and any failed tests before publishing the marts
+  - Where implemented:
+- [ ] 7.4 Simulate an update: load a second batch containing new orders and order items
+  - Where implemented:
+- [ ] 7.5 Second batch also includes a few price and loyalty-score changes
+  - Where implemented:
+- [ ] 7.6 Refresh the pipeline after the second batch
+  - Where implemented:
+- [ ] 7.7 Show that the snapshots captured the changes
+  - Where implemented:
+- [ ] 7.8 Monitor the pipeline: check task history
+  - Where implemented:
+- [ ] 7.9 Monitor the pipeline: check query history
+  - Where implemented:
+- [ ] 7.10 Note the warehouse credits used
+  - Where implemented:
+
+## 8. Project Deliverables
+
+- [ ] 8.1 Datasets - Customers, Products, Orders, Order Items, Promotions, with the script or method used to generate them
+  - Where implemented:
+- [ ] 8.2 Snowflake Scripts - roles and grants, warehouse, database, schemas, file formats, stages, tables, stored procedures, audit table, and tasks
+  - Where implemented:
+- [ ] 8.3 dbt Project - staging, intermediate, marts, snapshots, tests, sources and packages
+  - Where implemented:
+- [ ] 8.4 Dashboards - Streamlit in Snowflake app showing the key KPIs with interactive filters
+  - Where implemented:
+- [ ] 8.5 Documentation: ERD
+  - Where implemented:
+- [ ] 8.6 Documentation: project structure
+  - Where implemented:
+- [ ] 8.7 Documentation: data dictionary
+  - Where implemented: Draft started in docs/data_model.md; to be finalized in Phase 12
+- [ ] 8.8 Documentation: README
+  - Where implemented:
