@@ -7,6 +7,7 @@
 - Roles ROLE_ENGINEER and ROLE_ANALYST exist
 - Phase 0 complete: connection, schemas, roles, grants and warehouse (standard X-Small, auto-suspend 60s) verified
 - Phase 1 complete (2026-12-11): docs/data_model.md with 5 entities, Mermaid ERD, KPI definitions and decisions D1-D13 all resolved. Ticked 2.1-2.8
+- Phase 2 complete (2026-12-11): data_generation/{config,generate_data,profile_data}.py; data/batch1 and data/batch2; docs/data_generation.md and docs/data_profile_batch{1,2}.md. Profile checks: batch 1 57/57, batch 2 48/48. Two clean runs of both batches gave identical SHA-256 for all 14 files. Ticked 3.1-3.6, 3.8-3.14, 8.1
 - Python virtual environment `.venv` with dbt-core, dbt-snowflake, pandas, numpy, faker, streamlit
 - docs/requirements.md created (verbatim copy of capstone assignment)
 - docs/REQUIREMENTS_CHECKLIST.md created (115 items)
@@ -32,9 +33,15 @@
   - D11 integer IDs, DATE type for all dates
   - D12 RAW business columns VARCHAR plus _source_file and _loaded_at; staging casts types
   - D13 ~1% controlled defects injected (duplicates, mixed-case/padded status and category, blank city/email)
+- 2026-12-11 (Phase 2): blank emails are injected only on a duplicate copy of a customer row (user chose option A), so stg_customers.email stays NOT NULL; staging dedup must prefer the row with an email
+- 2026-12-11 (Phase 2): ~1% defects means ~1% per defect type per file (user approved)
+- 2026-12-11 (Phase 2): `data/` is committed, not git-ignored (datasets are a deliverable, 2.8 MB); CLAUDE.md updated
+- 2026-12-11 (Phase 2): batch 2 = 1,000 Jan-2026 orders, 30 price changes, 100 loyalty-score changes (36 cross a tier), 10 city changes, 5 email changes (user added emails), plus new promotion 9 (Home, 20%, 2026-01-12..21). No category changes, no new customers or products
+- 2026-12-11 (Phase 2): Phase 5 staging must pick the LATEST batch version of a changed customer/product row (batch 1 and 2 rows sit side by side in RAW)
+- 2026-12-11 (Phase 2): hot products are set to 8x the average product weight (first attempt used 8x their own random weight and one hot product missed HIGH_DEMAND; fixed)
 
 ## Next
-- Phase 2: data generation (seeded generator for batch 1 and batch 2, profiling report) - awaiting user go-ahead
+- Phase 3: Snowflake objects and initial load (numbered SQL scripts, file formats, stage, RAW tables, upload batch 1, COPY INTO, Time Travel and clone) - awaiting user go-ahead
 
 ## Issues
 - **RESOLVED 2026-12-10 (was conflict with 4.20):** WH_RETAIL360 is `type: ADAPTIVE` (size and auto_suspend are null), owned by ACCOUNTADMIN. Requirement says X-Small with auto-suspend enabled. ROLE_ENGINEER cannot alter it (only USAGE and OPERATE). User ran snowflake/00_warehouse_fix_accountadmin.sql; verified STANDARD, X-Small, auto_suspend 60, auto_resume true, grants OK.

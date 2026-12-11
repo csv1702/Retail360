@@ -1,0 +1,950 @@
+{
+  "batch": 2,
+  "seed": 360,
+  "as_of_date": "2026-01-31",
+  "first_order_id": 25001,
+  "last_order_id": 26000,
+  "first_order_item_id": 59772,
+  "last_order_item_id": 62123,
+  "new_promotion": {
+    "promotion_id": 9,
+    "category": "Home",
+    "discount_pct": 20,
+    "start_date": "2026-01-12",
+    "end_date": "2026-01-21"
+  },
+  "price_changes": [
+    {
+      "product_id": 2,
+      "old_price": "46.43",
+      "new_price": "49.53"
+    },
+    {
+      "product_id": 14,
+      "old_price": "43.35",
+      "new_price": "48.48"
+    },
+    {
+      "product_id": 24,
+      "old_price": "30.12",
+      "new_price": "32.24"
+    },
+    {
+      "product_id": 27,
+      "old_price": "33.75",
+      "new_price": "31.22"
+    },
+    {
+      "product_id": 42,
+      "old_price": "3.32",
+      "new_price": "3.73"
+    },
+    {
+      "product_id": 46,
+      "old_price": "11.29",
+      "new_price": "12.50"
+    },
+    {
+      "product_id": 48,
+      "old_price": "8.48",
+      "new_price": "9.30"
+    },
+    {
+      "product_id": 50,
+      "old_price": "33.07",
+      "new_price": "37.82"
+    },
+    {
+      "product_id": 51,
+      "old_price": "45.89",
+      "new_price": "49.40"
+    },
+    {
+      "product_id": 54,
+      "old_price": "36.58",
+      "new_price": "39.63"
+    },
+    {
+      "product_id": 61,
+      "old_price": "93.51",
+      "new_price": "104.32"
+    },
+    {
+      "product_id": 76,
+      "old_price": "33.38",
+      "new_price": "35.61"
+    },
+    {
+      "product_id": 79,
+      "old_price": "73.68",
+      "new_price": "80.66"
+    },
+    {
+      "product_id": 84,
+      "old_price": "8.68",
+      "new_price": "9.41"
+    },
+    {
+      "product_id": 92,
+      "old_price": "42.86",
+      "new_price": "49.16"
+    },
+    {
+      "product_id": 113,
+      "old_price": "119.06",
+      "new_price": "109.96"
+    },
+    {
+      "product_id": 119,
+      "old_price": "40.27",
+      "new_price": "35.65"
+    },
+    {
+      "product_id": 124,
+      "old_price": "14.01",
+      "new_price": "15.74"
+    },
+    {
+      "product_id": 125,
+      "old_price": "73.97",
+      "new_price": "82.75"
+    },
+    {
+      "product_id": 128,
+      "old_price": "26.47",
+      "new_price": "29.05"
+    },
+    {
+      "product_id": 129,
+      "old_price": "95.68",
+      "new_price": "107.67"
+    },
+    {
+      "product_id": 134,
+      "old_price": "66.83",
+      "new_price": "70.91"
+    },
+    {
+      "product_id": 139,
+      "old_price": "49.95",
+      "new_price": "47.08"
+    },
+    {
+      "product_id": 141,
+      "old_price": "188.16",
+      "new_price": "207.12"
+    },
+    {
+      "product_id": 156,
+      "old_price": "3.52",
+      "new_price": "3.98"
+    },
+    {
+      "product_id": 160,
+      "old_price": "54.78",
+      "new_price": "48.36"
+    },
+    {
+      "product_id": 164,
+      "old_price": "125.28",
+      "new_price": "111.68"
+    },
+    {
+      "product_id": 190,
+      "old_price": "16.09",
+      "new_price": "18.43"
+    },
+    {
+      "product_id": 193,
+      "old_price": "67.30",
+      "new_price": "72.32"
+    },
+    {
+      "product_id": 197,
+      "old_price": "16.82",
+      "new_price": "17.93"
+    }
+  ],
+  "loyalty_changes": [
+    {
+      "customer_id": 77,
+      "old_score": 67,
+      "new_score": 73,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1074,
+      "old_score": 60,
+      "new_score": 76,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1882,
+      "old_score": 66,
+      "new_score": 74,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1877,
+      "old_score": 68,
+      "new_score": 76,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 922,
+      "old_score": 61,
+      "new_score": 74,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1507,
+      "old_score": 62,
+      "new_score": 70,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1807,
+      "old_score": 62,
+      "new_score": 74,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1232,
+      "old_score": 65,
+      "new_score": 76,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1083,
+      "old_score": 61,
+      "new_score": 73,
+      "old_tier": "Silver",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 881,
+      "old_score": 38,
+      "new_score": 46,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1495,
+      "old_score": 34,
+      "new_score": 46,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1198,
+      "old_score": 39,
+      "new_score": 47,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1785,
+      "old_score": 39,
+      "new_score": 42,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 859,
+      "old_score": 39,
+      "new_score": 46,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1746,
+      "old_score": 35,
+      "new_score": 42,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1089,
+      "old_score": 39,
+      "new_score": 47,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 771,
+      "old_score": 35,
+      "new_score": 47,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1489,
+      "old_score": 38,
+      "new_score": 44,
+      "old_tier": "Bronze",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1340,
+      "old_score": 73,
+      "new_score": 63,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1836,
+      "old_score": 73,
+      "new_score": 69,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 564,
+      "old_score": 71,
+      "new_score": 62,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 498,
+      "old_score": 70,
+      "new_score": 64,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1937,
+      "old_score": 71,
+      "new_score": 66,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 20,
+      "old_score": 76,
+      "new_score": 66,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 168,
+      "old_score": 70,
+      "new_score": 62,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 928,
+      "old_score": 73,
+      "new_score": 65,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 987,
+      "old_score": 74,
+      "new_score": 63,
+      "old_tier": "Gold",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1858,
+      "old_score": 40,
+      "new_score": 31,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 41,
+      "old_score": 46,
+      "new_score": 39,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1903,
+      "old_score": 45,
+      "new_score": 31,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1413,
+      "old_score": 43,
+      "new_score": 39,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1504,
+      "old_score": 40,
+      "new_score": 38,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 557,
+      "old_score": 41,
+      "new_score": 37,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 21,
+      "old_score": 43,
+      "new_score": 39,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 806,
+      "old_score": 41,
+      "new_score": 36,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1381,
+      "old_score": 45,
+      "new_score": 31,
+      "old_tier": "Silver",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 725,
+      "old_score": 1,
+      "new_score": 3,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1253,
+      "old_score": 48,
+      "new_score": 56,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 347,
+      "old_score": 26,
+      "new_score": 21,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1724,
+      "old_score": 6,
+      "new_score": 2,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1734,
+      "old_score": 48,
+      "new_score": 56,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1225,
+      "old_score": 67,
+      "new_score": 60,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1971,
+      "old_score": 37,
+      "new_score": 33,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 506,
+      "old_score": 55,
+      "new_score": 60,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 162,
+      "old_score": 21,
+      "new_score": 18,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1855,
+      "old_score": 20,
+      "new_score": 17,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1020,
+      "old_score": 27,
+      "new_score": 31,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 24,
+      "old_score": 60,
+      "new_score": 53,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 342,
+      "old_score": 5,
+      "new_score": 7,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 513,
+      "old_score": 50,
+      "new_score": 58,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 242,
+      "old_score": 13,
+      "new_score": 21,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1696,
+      "old_score": 52,
+      "new_score": 49,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 610,
+      "old_score": 45,
+      "new_score": 42,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1614,
+      "old_score": 51,
+      "new_score": 59,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1334,
+      "old_score": 12,
+      "new_score": 4,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1887,
+      "old_score": 28,
+      "new_score": 30,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1747,
+      "old_score": 21,
+      "new_score": 26,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1475,
+      "old_score": 56,
+      "new_score": 58,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1214,
+      "old_score": 19,
+      "new_score": 14,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1906,
+      "old_score": 32,
+      "new_score": 28,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1526,
+      "old_score": 11,
+      "new_score": 9,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1890,
+      "old_score": 28,
+      "new_score": 35,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1315,
+      "old_score": 65,
+      "new_score": 61,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1999,
+      "old_score": 24,
+      "new_score": 29,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 34,
+      "old_score": 95,
+      "new_score": 87,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1028,
+      "old_score": 10,
+      "new_score": 5,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 209,
+      "old_score": 66,
+      "new_score": 62,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 298,
+      "old_score": 20,
+      "new_score": 28,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1838,
+      "old_score": 38,
+      "new_score": 34,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 583,
+      "old_score": 45,
+      "new_score": 43,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1645,
+      "old_score": 44,
+      "new_score": 47,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 95,
+      "old_score": 10,
+      "new_score": 5,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1956,
+      "old_score": 56,
+      "new_score": 50,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1817,
+      "old_score": 60,
+      "new_score": 58,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 78,
+      "old_score": 24,
+      "new_score": 17,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1457,
+      "old_score": 36,
+      "new_score": 32,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 174,
+      "old_score": 49,
+      "new_score": 45,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 1648,
+      "old_score": 77,
+      "new_score": 83,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1896,
+      "old_score": 38,
+      "new_score": 35,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 800,
+      "old_score": 84,
+      "new_score": 82,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 91,
+      "old_score": 53,
+      "new_score": 47,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 57,
+      "old_score": 89,
+      "new_score": 95,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1975,
+      "old_score": 0,
+      "new_score": 8,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 848,
+      "old_score": 22,
+      "new_score": 14,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 749,
+      "old_score": 35,
+      "new_score": 29,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1621,
+      "old_score": 8,
+      "new_score": 12,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1050,
+      "old_score": 72,
+      "new_score": 78,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 301,
+      "old_score": 76,
+      "new_score": 72,
+      "old_tier": "Gold",
+      "new_tier": "Gold"
+    },
+    {
+      "customer_id": 1660,
+      "old_score": 5,
+      "new_score": 13,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 653,
+      "old_score": 27,
+      "new_score": 24,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 710,
+      "old_score": 13,
+      "new_score": 11,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 164,
+      "old_score": 67,
+      "new_score": 62,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 476,
+      "old_score": 12,
+      "new_score": 20,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1001,
+      "old_score": 66,
+      "new_score": 61,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 353,
+      "old_score": 39,
+      "new_score": 34,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1622,
+      "old_score": 30,
+      "new_score": 36,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1213,
+      "old_score": 15,
+      "new_score": 13,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1346,
+      "old_score": 56,
+      "new_score": 53,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    },
+    {
+      "customer_id": 217,
+      "old_score": 26,
+      "new_score": 33,
+      "old_tier": "Bronze",
+      "new_tier": "Bronze"
+    },
+    {
+      "customer_id": 1529,
+      "old_score": 52,
+      "new_score": 59,
+      "old_tier": "Silver",
+      "new_tier": "Silver"
+    }
+  ],
+  "city_changes": [
+    {
+      "customer_id": 1693,
+      "old_city": "Mumbai",
+      "new_city": "Indore"
+    },
+    {
+      "customer_id": 1666,
+      "old_city": "Hyderabad",
+      "new_city": "Indore"
+    },
+    {
+      "customer_id": 1850,
+      "old_city": "Mumbai",
+      "new_city": "Chennai"
+    },
+    {
+      "customer_id": 1173,
+      "old_city": "Bengaluru",
+      "new_city": "Delhi"
+    },
+    {
+      "customer_id": 1304,
+      "old_city": "Pune",
+      "new_city": "Bengaluru"
+    },
+    {
+      "customer_id": 1324,
+      "old_city": "Kolkata",
+      "new_city": "Kochi"
+    },
+    {
+      "customer_id": 348,
+      "old_city": "Chennai",
+      "new_city": "Mumbai"
+    },
+    {
+      "customer_id": 157,
+      "old_city": "Kochi",
+      "new_city": "Chennai"
+    },
+    {
+      "customer_id": 225,
+      "old_city": "Hyderabad",
+      "new_city": "Jaipur"
+    },
+    {
+      "customer_id": 824,
+      "old_city": "Hyderabad",
+      "new_city": "Ahmedabad"
+    }
+  ],
+  "email_changes": [
+    {
+      "customer_id": 1166,
+      "old_email": "hritikmandal1166@yahoo.com",
+      "new_email": "hritikmandal1166.updated@yahoo.com"
+    },
+    {
+      "customer_id": 96,
+      "old_email": "pavanikuruvilla96@yahoo.com",
+      "new_email": "pavanikuruvilla96.updated@yahoo.com"
+    },
+    {
+      "customer_id": 1291,
+      "old_email": "hemasandhu1291@outlook.com",
+      "new_email": "hemasandhu1291.updated@outlook.com"
+    },
+    {
+      "customer_id": 204,
+      "old_email": "farissood204@gmail.com",
+      "new_email": "farissood204.updated@gmail.com"
+    },
+    {
+      "customer_id": 1047,
+      "old_email": "radhasarkar1047@yahoo.com",
+      "new_email": "radhasarkar1047.updated@yahoo.com"
+    }
+  ],
+  "tier_crossings": 36
+}

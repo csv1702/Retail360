@@ -1,0 +1,203 @@
+product_id,name,category,price,stock_quantity,reorder_level
+1,Echo Router,Electronics,140.39,113,27
+2,Urban Kurta,Fashion,46.43,121,33
+3,Oak Bedsheet,Home,36.02,104,52
+4,Glow Moisturizer,Beauty,77.34,31,21
+5,Swift Water Bottle,Sports,23.10,130,71
+6,Farm Olive Oil,Grocery,36.26,115,25
+7,Ultra Speaker,Electronics,134.32,151,58
+8,Retro Scarf,Fashion,30.71,273,68
+9,Modern Vase,Home,119.63,143,52
+10,Pure Face Wash,Beauty,37.78,137,34
+11,Cardio Football,Sports,21.16,81,39
+12,Premium Almonds,Grocery,28.63,113,54
+13,Zen Webcam,Electronics,273.39,40,21
+14,Festive Kurta,Fashion,43.35,74,43
+15,Nordic Lamp,Home,34.55,259,53
+16,Aloe Sunscreen,Beauty,42.72,49,20
+17,Iron Yoga Mat,Sports,32.67,213,44
+18,Classic Green Tea,Grocery,3.20,157,56
+19,Volt Speaker,Electronics,65.81,2,20
+20,Linen Kurta,Fashion,95.16,276,79
+21,Oak Cushion,Home,72.26,140,75
+22,Glow Face Wash,Beauty,29.89,309,69
+23,Turbo Water Bottle,Sports,179.84,49,21
+24,Whole Honey,Grocery,30.12,264,62
+25,Ultra Smartwatch,Electronics,405.64,104,24
+26,Silk Sneakers,Fashion,108.62,93,68
+27,Nordic Vase,Home,33.75,81,24
+28,Rose Moisturizer,Beauty,14.42,129,77
+29,Flex Running Shoes,Sports,142.70,175,80
+30,Classic Basmati Rice,Grocery,2.33,122,55
+31,Zen Charger,Electronics,593.26,289,75
+32,Denim Kurta,Fashion,143.03,133,58
+33,Rustic Vase,Home,21.89,7,23
+34,Radiant Sunscreen,Beauty,26.26,67,25
+35,Pro Football,Sports,72.48,184,53
+36,Natural Green Tea,Grocery,5.09,159,68
+37,Nova Charger,Electronics,330.67,207,65
+38,Classic Jacket,Fashion,36.64,187,80
+39,Ceramic Cushion,Home,26.73,80,40
+40,Velvet Moisturizer,Beauty,73.96,165,54
+41,Alpine Football,Sports,81.97,119,75
+42,Farm Green Tea,Grocery,3.32,153,45
+43,Nova Webcam,Electronics,140.01,55,21
+44,Casual Kurta,Fashion,103.22,117,39
+45,Ceramic Vase,Home,76.63,358,72
+46,Pure Lipstick,Beauty,11.29,329,66
+47,Alpine Water Bottle,Sports,115.53,112,25
+48,Golden Almonds,Grocery,8.48,353,77
+49,Echo Smartwatch,Electronics,172.22,19,64
+50,Denim Sneakers,Fashion,33.07,32,57
+51,Rustic Lamp,Home,45.89,292,67
+52,Radiant Lipstick,Beauty,35.24,46,33
+53,Alpine Running Shoes,Sports,184.12,366,80
+54,Premium Oats,Grocery,36.58,36,46
+55,Aero Smartwatch,Electronics,52.01,224,72
+56,Casual Jacket,Fashion,15.51,188,46
+57,Nordic Shelf,Home,90.43,103,44
+58,Velvet Face Wash,Beauty,14.06,97,60
+59,Flex Water Bottle,Sports,40.82,296,60
+60,Classic Honey,Grocery,6.62,202,60
+61,Echo Speaker,Electronics,93.51,254,59
+62,Urban Scarf,Fashion,20.15,20,49
+63,Velvet Vase,Home,49.08,169,76
+64,Pure Sunscreen,Beauty,19.50,103,26
+65,Turbo Football,Sports,124.17,292,60
+66,Farm Honey,Grocery,21.27,96,26
+67,Nova Router,Electronics,101.35,93,36
+68,Linen Scarf,Fashion,59.57,264,77
+69,Cozy Cushion,Home,107.63,113,69
+70,Radiant Shampoo,Beauty,11.68,231,78
+71,Cardio Running Shoes,Sports,58.57,170,71
+72,Fresh Oats,Grocery,39.97,173,61
+73,Pulse Webcam,Electronics,270.88,109,35
+74,Retro Jacket,Fashion,66.39,156,35
+75,Ceramic Lamp,Home,98.09,107,31
+76,Glow Shampoo,Beauty,33.38,191,45
+77,Trail Cricket Bat,Sports,40.34,48,36
+78,Golden Basmati Rice,Grocery,4.27,79,35
+79,Apex Webcam,Electronics,73.68,235,74
+80,Classic Scarf,Fashion,16.81,93,35
+81,Bamboo Vase,Home,74.08,227,78
+82,Velvet Lipstick,Beauty,9.46,52,29
+83,Flex Cricket Bat,Sports,16.21,44,23
+84,Fresh Green Tea,Grocery,8.68,143,50
+85,Apex Router,Electronics,137.24,139,34
+86,Denim Shirt,Fashion,20.23,80,28
+87,Modern Lamp,Home,132.62,190,73
+88,Silk Moisturizer,Beauty,13.16,286,70
+89,Trail Water Bottle,Sports,74.45,120,41
+90,Natural Olive Oil,Grocery,21.24,204,54
+91,Apex Smartwatch,Electronics,56.24,96,27
+92,Festive Shirt,Fashion,42.86,183,69
+93,Ceramic Curtains,Home,176.20,320,80
+94,Herbal Moisturizer,Beauty,24.15,200,48
+95,Iron Dumbbells,Sports,67.54,39,29
+96,Premium Basmati Rice,Grocery,2.40,89,21
+97,Apex Speaker,Electronics,316.44,112,26
+98,Denim Jacket,Fashion,127.08,142,43
+99,Oak Shelf,Home,156.33,146,43
+100,Rose Serum,Beauty,41.94,108,22
+101,Alpine Yoga Mat,Sports,89.57,79,30
+102,Farm Oats,Grocery,27.71,45,69
+103,Echo Charger,Electronics,47.18,170,55
+104,Linen Handbag,Fashion,92.44,215,44
+105,Oak Lamp,Home,25.84,233,54
+106,Velvet Serum,Beauty,65.71,162,69
+107,Trail Yoga Mat,Sports,190.18,102,42
+108,Farm Basmati Rice, Grocery ,16.00,43,61
+109,Aero Headphones,Electronics,248.02,141,40
+110,Casual Shirt,Fashion,27.52,202,72
+111,Cozy Vase,Home,126.57,134,32
+112,Velvet Shampoo,Beauty,11.61,94,41
+113,Swift Cricket Bat,Sports,119.06,351,73
+114,Classic Almonds,Grocery,18.14,319,70
+115,Pulse Headphones,Electronics,239.29,152,33
+116,Classic Sneakers,Fashion,32.44,96,39
+117,Velvet Bedsheet,Home,28.36,186,67
+118,Pure Moisturizer,Beauty,18.08,127,69
+119,Iron Cricket Bat,Sports,40.27,113,33
+120,Whole Olive Oil,Grocery,17.27,160,49
+121,Echo Headphones,Electronics,97.32,64,22
+122,Denim Handbag,Fashion,15.79,31,63
+123,Rustic Bedsheet,Home,33.25,46,21
+124,Rose Sunscreen,Beauty,14.01,80,42
+125,Pro Running Shoes,Sports,73.97,205,49
+126,Organic Oats,Grocery,3.03,196,67
+127,Ultra Webcam,Electronics,219.49,106,74
+128,Linen Sneakers,Fashion,26.47,161,57
+129,Bamboo Curtains,Home,95.68,175,49
+130,Silk Face Wash,Beauty,19.05,71,25
+131,Flex Dumbbells,Sports,78.18,128,53
+132,Natural Basmati Rice,Grocery,5.43,135,64
+133,Volt Headphones,Electronics,108.54,111,28
+134,Casual Sneakers,Fashion,66.83,94,59
+135,Modern Bedsheet,Home,20.53,89,42
+136,Aloe Face Wash,beauty,13.16,308,64
+137,Trail Dumbbells,Sports,118.07,104,47
+138,Golden Olive Oil,Grocery,16.05,314,78
+139,Ultra Headphones,Electronics,49.95,70,21
+140,Retro Kurta,Fashion,29.31,330,69
+141,Velvet Cushion,Home,188.16,82,35
+142,Aloe Lipstick,Beauty,62.18,289,64
+143,Swift Yoga Mat,Sports,88.12,106,36
+144,Golden Oats,Grocery,27.07,198,54
+145,Zen Smartwatch,Electronics,557.11,231,70
+146,Urban Handbag,Fashion,108.46,84,52
+147,Bamboo Shelf,Home,114.32,43,21
+148,Velvet Sunscreen,Beauty,24.60,86,24
+149,Flex Football,Sports,161.13,219,58
+150,Classic Olive Oil,Grocery,15.98,63,31
+151,Apex Headphones,Electronics,83.70,96,21
+152,Silk Handbag,Fashion,135.19,114,35
+152,Silk Handbag,Fashion,135.19,114,35
+153,Velvet Curtains,Home,76.10,375,75
+154,Rose Lipstick,Beauty,11.85,222,79
+155,Cardio Yoga Mat,Sports,28.54,159,35
+156,Organic Honey,Grocery,3.52,182,50
+157,Volt Smartwatch,Electronics,83.01,193,62
+158,Silk Shirt,Fashion,111.13,273,59
+158,Silk Shirt,Fashion,111.13,273,59
+159,Modern Shelf,Home,27.66,383,79
+160,Radiant Moisturizer,Beauty,54.78,164,34
+161,Trail Football,Sports,57.04,209,61
+162,Premium Honey,Grocery,3.46,152,38
+163,Pulse Speaker,Electronics,557.54,79,37
+164,Urban Jacket,Fashion,125.28,143,32
+165,Modern Curtains,Home,29.97,247,54
+166,Aloe Shampoo,Beauty,24.62,119,30
+167,Swift Football,Sports,42.38,128,39
+168,Premium Olive Oil,Grocery,8.33,85,22
+169,Nova Headphones,Electronics,81.08,94,32
+170,Silk Kurta,Fashion,19.76,171,44
+171,Rustic Shelf,Home,152.17,227,75
+172,Herbal Lipstick,Beauty,40.71,107,78
+173,Turbo Cricket Bat,Sports,44.55,102,36
+174,Fresh Olive Oil,Grocery,22.92,155,45
+175,Echo Webcam,Electronics,49.34,96,24
+176,Classic Handbag,Fashion,102.01,106,56
+177,Ceramic Shelf,Home,271.05,156,65
+178,Pure Serum,Beauty,8.75,20,39
+179,Turbo Running Shoes,Sports,62.19,137,53
+180,Whole Oats,Grocery,3.13,182,76
+181,Ultra Charger,Electronics,358.90,113,67
+182,Casual Scarf,Fashion,61.96,51,31
+183,Nordic Curtains,Home,74.95,160,56
+184,Herbal Face Wash,Beauty,41.21,126,54
+185,Turbo Yoga Mat,Sports,111.26,102,33
+186,Premium Green Tea,Grocery,17.55,78,22
+187,Volt Charger,Electronics,177.05,183,40
+188,Festive Scarf,Fashion,18.55,171,39
+189,Velvet Shelf,Home,42.58,116,62
+190,Silk Lipstick,Beauty,16.09,75,28
+191,Swift Running Shoes,Sports,52.02,69,40
+192,Golden Green Tea,Grocery,3.94,67,47
+193,Zen Speaker,Electronics,67.30,87,43
+194,Denim Scarf,Fashion,60.46,225,51
+195,Cozy Shelf,Home,55.68,125,39
+196,Herbal Shampoo,Beauty,22.81,68,44
+197,Alpine Dumbbells,Sports,16.82,286,64
+198,Fresh Honey,Grocery,35.73,143,65
+199,Volt Webcam,Electronics,455.77,55,39
+200,Silk Scarf,Fashion,20.92,298,70

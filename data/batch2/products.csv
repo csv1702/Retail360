@@ -1,0 +1,31 @@
+product_id,name,category,price,stock_quantity,reorder_level
+2,Urban Kurta,Fashion,49.53,121,33
+14,Festive Kurta,Fashion,48.48,74,43
+24,Whole Honey,Grocery,32.24,264,62
+27,Nordic Vase,Home,31.22,81,24
+42,Farm Green Tea,Grocery,3.73,153,45
+46,Pure Lipstick,Beauty,12.50,329,66
+48,Golden Almonds,Grocery,9.30,353,77
+50,Denim Sneakers,Fashion,37.82,32,57
+51,Rustic Lamp,Home,49.40,292,67
+54,Premium Oats,Grocery,39.63,36,46
+61,Echo Speaker,Electronics,104.32,254,59
+76,Glow Shampoo,Beauty,35.61,191,45
+79,Apex Webcam,Electronics,80.66,235,74
+84,Fresh Green Tea,Grocery,9.41,143,50
+92,Festive Shirt,Fashion,49.16,183,69
+113,Swift Cricket Bat,Sports,109.96,351,73
+119,Iron Cricket Bat,Sports,35.65,113,33
+124,Rose Sunscreen,Beauty,15.74,80,42
+125,Pro Running Shoes,Sports,82.75,205,49
+128,Linen Sneakers,Fashion,29.05,161,57
+129,Bamboo Curtains,Home,107.67,175,49
+134,Casual Sneakers,Fashion,70.91,94,59
+139,Ultra Headphones,Electronics,47.08,70,21
+141,Velvet Cushion,Home,207.12,82,35
+156,Organic Honey,Grocery,3.98,182,50
+160,Radiant Moisturizer,Beauty,48.36,164,34
+164,Urban Jacket,Fashion,111.68,143,32
+190,Silk Lipstick,Beauty,18.43,75,28
+193,Zen Speaker,Electronics,72.32,87,43
+197,Alpine Dumbbells,Sports,17.93,286,64

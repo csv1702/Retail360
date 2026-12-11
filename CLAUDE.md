@@ -36,7 +36,7 @@ database RETAIL360; schemas RAW, STAGING, INTERMEDIATE, MARTS; warehouse WH_RETA
 
 - `docs/` - requirements, checklist, plan, progress, ERD, data dictionary, README material
 - `data_generation/` - seeded, repeatable generator scripts (batch 1 and batch 2)
-- `data/` - generated CSV files (git-ignored)
+- `data/` - generated CSV files for batch 1 and batch 2 (committed: the datasets are a required deliverable and are small)
 - `snowflake/` - numbered SQL scripts (roles/grants, warehouse, database, schemas, file formats, stages, tables, procedures, audit, tasks)
 - `dbt_retail360/` - dbt project (staging, intermediate, marts, snapshots, tests, sources.yml, packages.yml)
 - `streamlit_app/` - Streamlit in Snowflake app

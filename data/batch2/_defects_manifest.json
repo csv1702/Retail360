@@ -1,0 +1,341 @@
+{
+  "batch": 2,
+  "defect_rate": 0.01,
+  "defects": [
+    {
+      "file": "orders.csv",
+      "key": "25793",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25170",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25687",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25812",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25383",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25929",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25947",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25573",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25824",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25706",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25510",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "completed"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25420",
+      "defect": "status_case_padding",
+      "original": "Cancelled",
+      "injected": "cancelled "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25429",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": " Completed "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25718",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "completed "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25352",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "COMPLETED"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25610",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "COMPLETED"
+    },
+    {
+      "file": "orders.csv",
+      "key": "25976",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "completed "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25814",
+      "defect": "status_case_padding",
+      "original": "Returned",
+      "injected": " Returned "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25168",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": " Completed "
+    },
+    {
+      "file": "orders.csv",
+      "key": "25907",
+      "defect": "status_case_padding",
+      "original": "Completed",
+      "injected": "COMPLETED"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61829",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60507",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60604",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61562",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60536",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61848",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61531",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61870",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "62037",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "59974",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60657",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60215",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "62056",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61803",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60690",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61465",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61188",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61912",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61819",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "62030",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60916",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60847",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "61880",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    },
+    {
+      "file": "order_items.csv",
+      "key": "60681",
+      "defect": "duplicate_row",
+      "original": "(row)",
+      "injected": "exact copy placed after the original"
+    }
+  ],
+  "row_counts": {
+    "customers": {
+      "clean": 115,
+      "written": 115
+    },
+    "products": {
+      "clean": 30,
+      "written": 30
+    },
+    "orders": {
+      "clean": 1000,
+      "written": 1010
+    },
+    "order_items": {
+      "clean": 2352,
+      "written": 2376
+    },
+    "promotions": {
+      "clean": 1,
+      "written": 1
+    }
+  },
+  "counts": {
+    "order_items.csv:duplicate_row": 24,
+    "orders.csv:duplicate_row": 10,
+    "orders.csv:status_case_padding": 10
+  }
+}

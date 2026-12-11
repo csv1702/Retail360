@@ -40,34 +40,34 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 
 ## 3. Generate or Collect Data
 
-- [ ] 3.1 Source the Customers dataset
-  - Where implemented:
-- [ ] 3.2 Source the Products dataset
-  - Where implemented:
-- [ ] 3.3 Source the Orders dataset
-  - Where implemented:
-- [ ] 3.4 Source the Order Items dataset
-  - Where implemented:
-- [ ] 3.5 Source the Promotions dataset
-  - Where implemented:
-- [ ] 3.6 Save the data as CSV files
-  - Where implemented:
+- [x] 3.1 Source the Customers dataset
+  - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/customers.csv; method in docs/data_generation.md
+- [x] 3.2 Source the Products dataset
+  - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/products.csv
+- [x] 3.3 Source the Orders dataset
+  - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/orders.csv
+- [x] 3.4 Source the Order Items dataset
+  - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/order_items.csv
+- [x] 3.5 Source the Promotions dataset
+  - Where implemented: data_generation/generate_data.py (+ config.py); output data/batch1/promotions.csv
+- [x] 3.6 Save the data as CSV files
+  - Where implemented: data/batch1/*.csv and data/batch2/*.csv (committed, 2.8 MB)
 - [ ] 3.7 Place the CSV files in cloud storage or a Snowflake stage
-  - Where implemented:
-- [ ] 3.8 Keep the method repeatable (a script or a documented process), so a second batch can be produced later for the refresh simulation
-  - Where implemented:
-- [ ] 3.9 Review the files and profile them before loading (row counts, nulls, duplicates, value ranges)
-  - Where implemented:
-- [ ] 3.10 Spend per customer is skewed (a small share of customers drives most of the revenue)
-  - Where implemented:
-- [ ] 3.11 Monthly seasonality in order volume (e.g. festive-season peak)
-  - Where implemented:
-- [ ] 3.12 About 5-8% cancelled orders and 3-5% returned orders
-  - Where implemented:
-- [ ] 3.13 A few products below their reorder level, and a few with unusually high sales
-  - Where implemented:
-- [ ] 3.14 Promotion windows that visibly lift sales for the applicable category
-  - Where implemented:
+  - Where implemented: CSVs exist locally (data/batch1, data/batch2); upload to the stage happens in Phase 3. Not ticked yet
+- [x] 3.8 Keep the method repeatable (a script or a documented process), so a second batch can be produced later for the refresh simulation
+  - Where implemented: data_generation/generate_data.py --batch 1|2, SEED in config.py; byte-identical across two clean runs (SHA-256 verified); docs/data_generation.md
+- [x] 3.9 Review the files and profile them before loading (row counts, nulls, duplicates, value ranges)
+  - Where implemented: data_generation/profile_data.py; reports docs/data_profile_batch1.md (57/57 checks) and docs/data_profile_batch2.md (48/48 checks)
+- [x] 3.10 Spend per customer is skewed (a small share of customers drives most of the revenue)
+  - Where implemented: generate_data.py build_customers/build_orders (lognormal propensity); profile: top 20% = 71.6% of Completed revenue (docs/data_profile_batch1.md)
+- [x] 3.11 Monthly seasonality in order volume (e.g. festive-season peak)
+  - Where implemented: generate_data.py month_quotas + config.MONTH_WEIGHTS; profile: Oct/Nov/Dec = 1.43x/1.58x/1.53x of Jan-Sep mean
+- [x] 3.12 About 5-8% cancelled orders and 3-5% returned orders
+  - Where implemented: generate_data.py build_orders (exact quotas); profile: Cancelled 6.50%, Returned 4.00% (both batches)
+- [x] 3.13 A few products below their reorder level, and a few with unusually high sales
+  - Where implemented: generate_data.py build_products; profile: 10 low-stock products, 10 HIGH_DEMAND (D4) incl. all 5 planted hot products
+- [x] 3.14 Promotion windows that visibly lift sales for the applicable category
+  - Where implemented: generate_data.py build_orders (promotion pick weight, discounted unit_price); profile: lift +41% to +139% in all 8 windows (batch 1), +90% for promotion 9 (batch 2)
 
 ## 4. Set Up Data Warehouse
 
@@ -223,9 +223,9 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 - [ ] 7.3 Review the test results and any failed tests before publishing the marts
   - Where implemented:
 - [ ] 7.4 Simulate an update: load a second batch containing new orders and order items
-  - Where implemented:
+  - Where implemented: Batch 2 file produced: data/batch2/orders.csv + order_items.csv (1,000 orders, Jan 2026). Loading and refresh happen in Phase 11. Not ticked yet
 - [ ] 7.5 Second batch also includes a few price and loyalty-score changes
-  - Where implemented:
+  - Where implemented: Batch 2 file produced: data/batch2/products.csv (30 price changes), customers.csv (100 loyalty-score, 10 city, 5 email changes). Loading happens in Phase 11. Not ticked yet
 - [ ] 7.6 Refresh the pipeline after the second batch
   - Where implemented:
 - [ ] 7.7 Show that the snapshots captured the changes
@@ -239,8 +239,8 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 
 ## 8. Project Deliverables
 
-- [ ] 8.1 Datasets - Customers, Products, Orders, Order Items, Promotions, with the script or method used to generate them
-  - Where implemented:
+- [x] 8.1 Datasets - Customers, Products, Orders, Order Items, Promotions, with the script or method used to generate them
+  - Where implemented: data/batch1/, data/batch2/ + data_generation/ (config.py, generate_data.py, profile_data.py) + docs/data_generation.md
 - [ ] 8.2 Snowflake Scripts - roles and grants, warehouse, database, schemas, file formats, stages, tables, stored procedures, audit table, and tasks
   - Where implemented:
 - [ ] 8.3 dbt Project - staging, intermediate, marts, snapshots, tests, sources and packages

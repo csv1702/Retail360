@@ -17,11 +17,11 @@ One phase at a time; wait for approval between phases.
 - [x] **[YOU]** Answer decisions D1-D13 in docs/data_model.md section 4: approved recommended defaults 2026-12-11 (data model is final)
 
 ## Phase 2 - Data generation (batch 1 and batch 2)
-- [ ] Seeded, repeatable generator in data_generation/ (pandas, numpy, faker) [3.1-3.5, 3.8, 8.1]
-- [ ] Distributions: skewed customer spend [3.10]; monthly seasonality/festive peak [3.11]; 5-8% cancelled, 3-5% returned [3.12]; a few products below reorder level and a few high-sales products [3.13]; promotion windows lifting category sales [3.14]
-- [ ] Write batch 1 CSVs to data/ [3.6]
-- [ ] Profiling script/report: row counts, nulls, duplicates, value ranges [3.9]
-- [ ] Batch 2 mode: new orders and order items, plus a few price and loyalty-score changes [7.4, 7.5]
+- [x] Seeded, repeatable generator in data_generation/ (pandas, numpy, faker) [3.1-3.5, 3.8, 8.1]
+- [x] Distributions: skewed customer spend [3.10]; monthly seasonality/festive peak [3.11]; 5-8% cancelled, 3-5% returned [3.12]; a few products below reorder level and a few high-sales products [3.13]; promotion windows lifting category sales [3.14]
+- [x] Write batch 1 CSVs to data/ [3.6]
+- [x] Profiling script/report: row counts, nulls, duplicates, value ranges [3.9]
+- [x] Batch 2 mode: new orders and order items, plus a few price, loyalty-score, city and email changes [7.4, 7.5] (files produced; loading is Phase 11)
 
 ## Phase 3 - Snowflake objects and initial load
 - [ ] 01 roles and grants script (ROLE_ENGINEER read/write, ROLE_ANALYST read-only on MARTS) [4.7, 4.21, 4.22, 8.2]

@@ -2,7 +2,6 @@
 .env
 *.p8
 profiles.yml
-data/
 __pycache__/
 target/
 dbt_packages/
