@@ -32,12 +32,14 @@ One phase at a time; wait for approval between phases.
 - [x] 04_load_batch1.sql: COPY INTO the 5 RAW tables with _source_file and _loaded_at [4.16]
 - [x] 05_verify_raw_load.sql: row counts vs CSV (PASS/FAIL), shape guard, defect counts vs manifest, COPY_HISTORY, credits
 
-## Phase 4 - Load stored procedure and audit
-- [ ] Time Travel query and zero-copy clone on one table, with a written note on how they are used in this project [4.23-4.25] (moved here from Phase 3; Time Travel retention is 1 day, so run it right after a change)
-- [ ] AUDIT_LOG table (table name, file name, rows loaded, rows rejected, status, load time) [4.13, 4.19]
-- [ ] SP_ load procedure (Snowflake Scripting): loads new files from stage into RAW [4.11, 4.17]
-- [ ] Error handling in the procedure [4.18]
-- [ ] Test the procedure, including a failure case; show AUDIT_LOG output [4.17-4.19]
+## Phase 4 - Load stored procedure and audit (done 2026-12-12)
+- [x] Time Travel query and zero-copy clone on one table, with a written note on how they are used in this project [4.23-4.25] (09_time_travel_clone.sql, docs/snowflake_notes.md)
+- [x] AUDIT_LOG table (table name, file name, rows loaded, rows rejected, status, load time) [4.13, 4.19] (06_audit_log.sql)
+- [x] SP_ load procedure (Snowflake Scripting): loads new files from stage into RAW [4.11, 4.17] (07_sp_load_raw_files.sql)
+- [x] Error handling in the procedure [4.18]
+- [x] Test the procedure, including a failure case; show AUDIT_LOG output [4.17-4.19] (10_test_setup.sql, 11_test_run.sql, docs/phase4_test_evidence.md)
+- [x] One-time backfill of the batch 1 manual loads and real-table smoke test (08_backfill_and_smoke_test.sql)
+- [x] Scratch objects dropped (12_cleanup_phase4_scratch.sql)
 
 ## Phase 5 - dbt staging
 - [ ] dbt project setup, profiles via `.env` (profiles.yml git-ignored), packages.yml with dbt_utils [5.1, 5.2]

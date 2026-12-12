@@ -91,36 +91,36 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
   - Where implemented: snowflake/02_file_formats_stage.sql (FF_CSV_RAW)
 - [x] 4.10 Naming: STG_ for stages
   - Where implemented: snowflake/02_file_formats_stage.sql (STG_RETAIL360)
-- [ ] 4.11 Naming: SP_ for stored procedures
-  - Where implemented:
+- [x] 4.11 Naming: SP_ for stored procedures
+  - Where implemented: snowflake/07_sp_load_raw_files.sql (RETAIL360.RAW.SP_LOAD_RAW_FILES)
 - [ ] 4.12 Naming: TSK_ for tasks
   - Where implemented:
-- [ ] 4.13 Naming: AUDIT_LOG for the audit table
-  - Where implemented:
+- [x] 4.13 Naming: AUDIT_LOG for the audit table
+  - Where implemented: snowflake/06_audit_log.sql (RETAIL360.RAW.AUDIT_LOG)
 - [x] 4.14 Create the file formats
   - Where implemented: snowflake/02_file_formats_stage.sql (FF_CSV_RAW: header row, comma, optional quotes, empty field -> NULL)
 - [x] 4.15 Create an external or internal stage
   - Where implemented: snowflake/02_file_formats_stage.sql (internal named stage STG_RETAIL360 with directory table; batch1/ loaded, batch2/ empty)
 - [x] 4.16 Load the datasets into RAW tables using COPY INTO
   - Where implemented: snowflake/04_load_batch1.sql (5 COPY INTO statements, 0 errors); verified by snowflake/05_verify_raw_load.sql (row counts 5/5 PASS)
-- [ ] 4.17 Stored procedure (Snowflake Scripting) that loads new files from the stage into the RAW tables
-  - Where implemented:
-- [ ] 4.18 Stored procedure handles errors
-  - Where implemented:
-- [ ] 4.19 Stored procedure records each run in an audit table (table name, file name, rows loaded, rows rejected, status, load time)
-  - Where implemented:
+- [x] 4.17 Stored procedure (Snowflake Scripting) that loads new files from the stage into the RAW tables
+  - Where implemented: snowflake/07_sp_load_raw_files.sql; real-table run (no new files) in snowflake/08_backfill_and_smoke_test.sql; happy path and repeat run in snowflake/11_test_run.sql, results in docs/phase4_test_evidence.md
+- [x] 4.18 Stored procedure handles errors
+  - Where implemented: snowflake/07_sp_load_raw_files.sql (per-file EXCEPTION block, ON_ERROR = SKIP_FILE, parameter check); failure cases tested in snowflake/11_test_run.sql, see docs/phase4_test_evidence.md (c1, c1b, c2, c3, invalid parameter); limits in docs/snowflake_notes.md section 4
+- [x] 4.19 Stored procedure records each run in an audit table (table name, file name, rows loaded, rows rejected, status, load time)
+  - Where implemented: snowflake/06_audit_log.sql (columns), snowflake/07_sp_load_raw_files.sql (one row per file, NO_NEW_FILES row per empty run), snowflake/08_backfill_and_smoke_test.sql (batch 1 backfill, 5 LOADED_MANUAL rows); full test log in docs/phase4_test_evidence.md
 - [x] 4.20 Dedicated virtual warehouse (X-Small, auto-suspend enabled)
   - Where implemented: snowflake/00_warehouse_fix_accountadmin.sql (verified STANDARD, X-Small, auto_suspend 60, auto_resume true) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.21 At least two roles: one for engineering (read/write)
   - Where implemented: ROLE_ENGINEER: full create/modify on all 4 schemas + USAGE/OPERATE/MODIFY on WH_RETAIL360 (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.22 At least two roles: one for analysts (read-only on MARTS)
   - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
-- [ ] 4.23 Run a Time Travel query on one table
-  - Where implemented:
-- [ ] 4.24 Run a zero-copy clone on one table
-  - Where implemented:
-- [ ] 4.25 Note how you would use Time Travel and zero-copy clone in this project
-  - Where implemented:
+- [x] 4.23 Run a Time Travel query on one table
+  - Where implemented: snowflake/09_time_travel_clone.sql (BEFORE(STATEMENT) and AT(TIMESTAMP) on a clone of RAW.PRODUCTS); output in docs/phase4_test_evidence.md
+- [x] 4.24 Run a zero-copy clone on one table
+  - Where implemented: snowflake/09_time_travel_clone.sql (CREATE TABLE ... CLONE RAW.PRODUCTS, restore clone, diverging clone); output in docs/phase4_test_evidence.md
+- [x] 4.25 Note how you would use Time Travel and zero-copy clone in this project
+  - Where implemented: docs/snowflake_notes.md sections 1-3
 
 ## 5. Implement ELT Transformations Using dbt
 

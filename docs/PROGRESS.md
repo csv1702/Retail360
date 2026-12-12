@@ -9,6 +9,7 @@
 - Phase 1 complete (2026-12-11): docs/data_model.md with 5 entities, Mermaid ERD, KPI definitions and decisions D1-D13 all resolved. Ticked 2.1-2.8
 - Phase 2 complete (2026-12-11): data_generation/{config,generate_data,profile_data}.py; data/batch1 and data/batch2; docs/data_generation.md and docs/data_profile_batch{1,2}.md. Profile checks: batch 1 57/57, batch 2 48/48. Two clean runs of both batches gave identical SHA-256 for all 14 files. Ticked 3.1-3.6, 3.8-3.14, 8.1
 - Phase 3 complete (2026-12-11, except the [YOU] review of 01): snowflake/01-05 scripts; FF_CSV_RAW, STG_RETAIL360 (internal, directory table), 5 RAW tables; batch 1 uploaded and loaded with COPY INTO, 0 errors. Ticked 3.7, 4.9, 4.10, 4.14, 4.15, 4.16 and recorded scripts for 4.2-4.8, 4.20-4.22 (checklist now 39 of 115)
+- Phase 4 complete (2026-12-12): snowflake/06-12, docs/snowflake_notes.md, docs/phase4_test_evidence.md. AUDIT_LOG, SP_LOAD_RAW_FILES, batch 1 backfill, real-table smoke run, Time Travel and clone demo, tests (a), (b), (c1/c1b/c2/c3) and an invalid-parameter call all run; scratch objects dropped and verified gone. Ticked 4.11, 4.13, 4.17-4.19, 4.23-4.25 (checklist now 47 of 115). The five RAW tables are unchanged (2040 / 202 / 25250 / 60369 / 9)
 - Python virtual environment `.venv` with dbt-core, dbt-snowflake, pandas, numpy, faker, streamlit
 - docs/requirements.md created (verbatim copy of capstone assignment)
 - docs/REQUIREMENTS_CHECKLIST.md created (115 items)
@@ -51,14 +52,43 @@
 - 2026-12-11 (Phase 3): added 05_verify_raw_load.sql (read-only checks) as a separate file; Time Travel and zero-clone (4.23-4.25) moved from Phase 3 to Phase 4 in PLAN.md at the user's request. Time Travel retention is 1 day on all objects, so run the demo right after a change
 - 2026-12-11 (Phase 3): the STAGE was created with ENCRYPTION = SNOWFLAKE_SSE (type shows "INTERNAL NO CSE"); creation and directory-table listing worked without error
 
+- 2026-12-12 (Phase 4): **ON_ERROR default is SKIP_FILE** (user approved). All RAW columns are VARCHAR, so only structural errors can occur; with CONTINUE a file counts as loaded forever and dropped rows would be lost silently. SKIP_FILE is all-or-nothing, the audit row says FAILED with the reason, and the file is retried on every run until fixed. CONTINUE is available through `P_ON_ERROR` and was tested (PARTIAL)
+- 2026-12-12 (Phase 4): **EXECUTE AS CALLER** (user approved). A Task runs with its owner's rights, so caller and owner behave the same for the Task; CALLER never gives anyone more access than they have
+- 2026-12-12 (Phase 4): procedure parameters P_TARGET_SCHEMA (default RAW), P_FOLDER (default NULL = whole stage), P_ON_ERROR; the first and last exist so tests can use scratch tables. Never call it without P_FOLDER while scratch files sit on the stage
+- 2026-12-12 (Phase 4): a file counts as already loaded if its path is in the table's `_source_file` or in AUDIT_LOG (LOADED, LOADED_MANUAL, PARTIAL). Already-loaded files write no audit row; a run with nothing to do writes one NO_NEW_FILES row; unknown file names are logged SKIPPED once
+- 2026-12-12 (Phase 4): AUDIT_LOG has extra columns beyond the six required: run_id, rows_parsed, error_message, query_id, load_method. No identity column
+- 2026-12-12 (Phase 4): batch 1 backfill rows use status LOADED_MANUAL and load_method MANUAL_COPY, counts taken from the RAW tables
+- 2026-12-12 (Phase 4): the real-table smoke call wrote one NO_NEW_FILES row to the real AUDIT_LOG (user approved)
+- 2026-12-12 (Phase 4): `rows_rejected` only counts records Snowflake cannot parse (e.g. unclosed quote). Rows with too few or too many fields still load because ERROR_ON_COLUMN_COUNT_MISMATCH is ignored in a transforming COPY; those are left to 05_verify_raw_load.sql and dbt (docs/snowflake_notes.md section 4). No shape check was added to the procedure
+- 2026-12-12 (Phase 4): the Time Travel demo works on a zero-copy clone of RAW.PRODUCTS in a scratch schema; the real table was only read. The "clones share data" claim rests on the shared CLONE_GROUP_ID and the divergence test only; storage-metrics bytes were 0 and are indicative only
+- 2026-12-12 (Phase 4): the procedure summary line counts a PARTIAL file as "loaded"; the audit status is the precise one
+- 2026-12-12 (Phase 4): scratch test files were created in an OS temp folder (not committed) and the scratch stage folder, schema and temp folder were deleted afterwards
+
 ## Next
 - **User:** check snowflake/01_roles_wh_db.sql against what you ran by hand; optionally look at the stage and RAW tables in Snowsight
-- Phase 4: AUDIT_LOG table, SP_ load procedure with error handling, Time Travel and zero-copy clone (4.23-4.25) - awaiting user go-ahead
+- Phase 5: dbt project setup and staging models - awaiting user go-ahead. The Task (4.12) that calls SP_LOAD_RAW_FILES is Phase 11
 
 ## Issues
 - **RESOLVED 2026-12-10 (was conflict with 4.20):** WH_RETAIL360 is `type: ADAPTIVE` (size and auto_suspend are null), owned by ACCOUNTADMIN. Requirement says X-Small with auto-suspend enabled. ROLE_ENGINEER cannot alter it (only USAGE and OPERATE). User ran snowflake/00_warehouse_fix_accountadmin.sql; verified STANDARD, X-Small, auto_suspend 60, auto_resume true, grants OK.
 - RESOLVED: connection lives in the `snow` CLI config (`~/.snowflake/config.toml`, connection `retail360`, key-pair JWT). No `.env` exists yet; create it in Phase 5 only if the dbt profile needs env vars.
 - RESOLVED in Phase 3: ROLE_ENGINEER created the file format, stage and 5 tables in RAW and loaded them, so its write access to RAW is proven. Write access to STAGING/INTERMEDIATE/MARTS is still to be proven in Phases 5-7.
+
+- **Bugs found and fixed while running Phase 4:** (1) the first version of SP_LOAD_RAW_FILES declared its file cursor in DECLARE with a bind variable (`:P_FOLDER`), which Snowflake rejected ("Bind variable not set"); the query is now a RESULTSET built in the body. (2) 09 used a `ROW_COUNT` column that INFORMATION_SCHEMA.TABLE_STORAGE_METRICS does not have; replaced by `retained_for_clone_bytes`. Both diffs were shown to and approved by the user before re-running
+- Open observation: TABLE_STORAGE_METRICS listed every scratch table twice; not investigated (the schema is dropped)
+
+## How each Phase 4 script works
+- `06_audit_log.sql`: creates RAW.AUDIT_LOG (IF NOT EXISTS) with the six required columns plus run_id, rows_parsed, error_message, query_id, load_method
+- `07_sp_load_raw_files.sql`: header documents call syntax, parameters and statuses. Refreshes the stage, lists files in the directory table, maps customers/products/orders/order_items/promotions .csv to their RAW table and column list, skips files already loaded, runs one COPY per new file with the same column pattern as 04, and writes one audit row per file. Per-file EXCEPTION block; returns a one-line summary
+- `08_backfill_and_smoke_test.sql`: inserts 5 LOADED_MANUAL rows for the batch 1 files (guarded by NOT EXISTS), then calls the procedure on the real tables (nothing new, so one NO_NEW_FILES row) and prints the audit log and row counts
+- `09_time_travel_clone.sql`: scratch schema; clones RAW.PRODUCTS, damages the clone, queries the earlier state with BEFORE/AT, restores by cloning BEFORE the damage, checks it against RAW both ways, clones again and diverges the clone, shows clone group ids. Run in one session
+- `10_test_setup.sql`: scratch copies (LIKE) of the five RAW tables and AUDIT_LOG in SCRATCH_P4
+- `11_test_run.sql`: record of the test calls and their results (the CSV files are not committed)
+- `12_cleanup_phase4_scratch.sql`: drops SCRATCH_P4 and removes @STG_RETAIL360/scratch_p4/
+- Evidence: docs/phase4_test_evidence.md. Notes for the requirement 4.25 and rows_rejected: docs/snowflake_notes.md
+
+## Phase 4 verification (2026-12-12)
+- After cleanup: no SCRATCH schema, LIST of scratch_p4/ empty, 0 scratch entries in the directory table (5 batch1/ files remain), local temp folder deleted
+- RAW row counts 2040 / 202 / 25250 / 60369 / 9 (unchanged); real AUDIT_LOG 5 LOADED_MANUAL + 1 NO_NEW_FILES; SP_LOAD_RAW_FILES present
 
 ## Phase 0 verification (2026-12-10)
 - `snow connection test -c retail360`: OK, role ROLE_ENGINEER, warehouse WH_RETAIL360, database RETAIL360
