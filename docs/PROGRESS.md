@@ -10,6 +10,9 @@
 - Phase 2 complete (2026-12-11): data_generation/{config,generate_data,profile_data}.py; data/batch1 and data/batch2; docs/data_generation.md and docs/data_profile_batch{1,2}.md. Profile checks: batch 1 57/57, batch 2 48/48. Two clean runs of both batches gave identical SHA-256 for all 14 files. Ticked 3.1-3.6, 3.8-3.14, 8.1
 - Phase 3 complete (2026-12-11, except the [YOU] review of 01): snowflake/01-05 scripts; FF_CSV_RAW, STG_RETAIL360 (internal, directory table), 5 RAW tables; batch 1 uploaded and loaded with COPY INTO, 0 errors. Ticked 3.7, 4.9, 4.10, 4.14, 4.15, 4.16 and recorded scripts for 4.2-4.8, 4.20-4.22 (checklist now 39 of 115)
 - Phase 4 complete (2026-12-12): snowflake/06-12, docs/snowflake_notes.md, docs/phase4_test_evidence.md. AUDIT_LOG, SP_LOAD_RAW_FILES, batch 1 backfill, real-table smoke run, Time Travel and clone demo, tests (a), (b), (c1/c1b/c2/c3) and an invalid-parameter call all run; scratch objects dropped and verified gone. Ticked 4.11, 4.13, 4.17-4.19, 4.23-4.25 (checklist now 47 of 115). The five RAW tables are unchanged (2040 / 202 / 25250 / 60369 / 9)
+- Phase 6 complete (2026-12-12): dbt_retail360/models/intermediate/ (4 int_ models, _intermediate.yml, _intermediate_unit_tests.yml), macros/as_of_date.sql and data_start_date.sql, vars in dbt_project.yml, 2 reconciliation tests in tests/. `dbt build --select intermediate` = 4 models + 59 data tests + 4 unit tests, 67/67 pass. Rows 2000 / 12,805 / 200 / 8. All checks against the profile matched except one rounding display (p95 56.05 vs 56.0). Ticked 5.6, 5.15-5.18; 5.26-5.29 carry an "intermediate part done" note and stay open for Phase 9
+- Phase 7 and 8 complete (2026-12-12, built together): dbt_retail360/models/marts/ (5 models + _marts.yml), snapshots/_snapshots.yml (snap_customers, snap_products), 4 reconciliation tests and 2 integrity tests in tests/. `dbt build --select marts` = 5 models + 110 data tests, 115/115 pass; both snapshots built (first run = baseline). Rows 2000 / 200 / 8 / 25000 / 59771; snapshots 2000 and 200, all current. Second `dbt snapshot` = 0 new rows, same HASH_AGG fingerprint. ROLE_ANALYST reads all 7 tables, is denied RAW, STAGING, INTERMEDIATE, DELETE and CREATE TABLE. Ticked 5.7, 5.8, 5.19-5.25 (checklist now 72 of 115); 5.26-5.29, 4.22, 6.2 carry notes
+- Phase 9 complete (2026-12-12, except dropping the scratch schemas, awaiting user OK): 7 custom tests in dbt_retail360/tests/business_rules (5, severity error) and tests/data_health (2, warn), descriptions in tests/_custom_tests.yml; each proven to fail on a broken zero-copy clone and return 0 rows on real data (docs/phase9_test_evidence.md); 0 missing descriptions; models/overview.md and models/exposures.yml (planned dashboard); docs/testing.md; docs/dbt_docs_static.html (3.6 MB); whole-project `dbt test` 254/254 pass; snapshot backups SNAP_CUSTOMERS_BASELINE_BACKUP (2000) and SNAP_PRODUCTS_BASELINE_BACKUP (200) in INTERMEDIATE, fingerprints match. Ticked 5.26-5.32 (checklist now 79 of 115)
 - Python virtual environment `.venv` with dbt-core, dbt-snowflake, pandas, numpy, faker, streamlit
 - docs/requirements.md created (verbatim copy of capstone assignment)
 - docs/REQUIREMENTS_CHECKLIST.md created (115 items)
@@ -64,9 +67,81 @@
 - 2026-12-12 (Phase 4): the procedure summary line counts a PARTIAL file as "loaded"; the audit status is the precise one
 - 2026-12-12 (Phase 4): scratch test files were created in an OS temp folder (not committed) and the scratch stage folder, schema and temp folder were deleted afterwards
 
+- Phase 5 complete (2026-12-12): dbt_retail360/ project (dbt_project.yml, packages.yml, profiles.yml.example, macros, models/staging with _sources.yml, _staging.yml, _staging_unit_tests.yml and 5 stg_ models, 6 singular tests). `dbt debug` OK; `dbt build --select staging` = 5 models + 54 data tests + 1 unit test, 60/60 pass. Staging rows 2000 / 200 / 25000 / 59771 / 8 = distinct keys in RAW. Ticked 5.1-5.5, 5.9-5.14; 5.26-5.29 have a "staging part done" note and stay open for Phase 9 (checklist now 58 of 115)
+
+## Phase 5 decisions
+- All layers materialize as TABLE; dbt-snowflake creates them as TRANSIENT (default), so they have 1 day Time Travel and no fail-safe. Fine for rebuildable data
+- generate_schema_name override: the custom schema name is used exactly (STAGING, INTERMEDIATE, MARTS), so there is no STAGING_STAGING (verified: schema list has none)
+- Dedup order in every stg_ model: latest `_loaded_at`, then latest `_source_file`, then most complete row. Completeness is only a tie-breaker inside one load; a later load always wins, even if it has a blank where the older row had a value (batch 2 changes are full rows, so this is expected to be fine)
+- Safe casts (TRY_CAST / TRY_TO_DATE) never fail a model. A failed cast would give NULL, which is caught by not_null tests on required columns, by the promotion_id cast guard test (the only nullable cast column), and by one `assert_stg_<name>_no_dropped_keys` test per model (distinct non-blank RAW keys must equal staging rows, so a row dropped because its key failed to cast fails the build). These guards also run after batch 2
+- dbt_utils 1.3.0 `expression_is_true` puts the column in front of the expression, so the argument is only the operator part (`> 0`, `like '%@%'`). The first build had 5 test errors from writing the full expression; fixed. discount_pct is checked with accepted_range 0-100 plus `> 0`
+- `config: where` for the promotion_id relationships test sits beside `arguments:`, not inside it (dbt 1.10+ syntax)
+- dbt unit tests can mock `source()` in dbt 1.12: stg_customers has one covering an exact duplicate, a blank-email copy (the row with the email wins), a later-loaded changed city (later wins), a blank city to NULL, and email trim and lower-case
+- dbt_utils 1.4.2 exists; the pin stays at 1.3.0 (works, no reason to move)
+- dbt does not read `.env`; the real profiles.yml holds the values (or exported SNOWFLAKE_* variables). No username or absolute local path is in any repo file (grep-verified)
+- `dbt_project.yml` printed a "Configuration paths ... do not apply to any resources" warning because intermediate and marts have no models yet; it goes away in Phases 6-7
+
+## Phase 5 model notes
+- `stg_customers`: customer_id, name, email (lower), city (NULL if blank), registration_date, loyalty_score, lineage. 2040 RAW rows -> 2000; the 20 blank-email copies resolved to the row with an email; 20 blank cities are NULL
+- `stg_products`: category title-cased (fixes `beauty`, ` Grocery `); 202 -> 200
+- `stg_orders`: status title-cased and trimmed (13 raw variants -> Completed 22375, Cancelled 1625, Returned 1000); 25250 -> 25000
+- `stg_order_items`: promotion_id stays NULL when no promotion; 60369 -> 59771
+- `stg_promotions`: category trimmed and title-cased; 9 -> 8
+
+## Phase 6 decisions
+- 2026-12-12: docs/data_model.md updated BEFORE coding: 3.2 gains `days_during`, `days_outside` on int_promotion_performance; new 3.3 variables table and 3.4 change log. No D1-D13 decision changed
+- as_of_date and data_start_date are macros returning a SQL date literal. Pinned with `--vars` they use the value directly; otherwise they run `select max/min(order_date)` on stg_orders and log the value. Verified: a pinned run gives the same fingerprint (HASH_AGG) for all four tables and the lookup log line disappears. Compiled SQL shows `date '2025-12-31'` in int_customer_ltv, int_product_stock_status and int_promotion_performance
+- The `as_of_date` macro runs its lookup query at compile time, so every model that calls it triggers one small query; fine at this size
+- Variables: as_of_date, data_start_date, high_demand_percentile (0.95), loyalty_silver_min (40), loyalty_gold_min (70). LOW_STOCK has no variable (fixed rule) and the 30-day window is fixed by the column name
+- HIGH_DEMAND percentile is taken over all 200 products including zero-sellers (user approved). Model p95 is 56.05 (PERCENTILE_CONT interpolates); the profile report's 56.0 is the same figure rounded, and the flagged product list is identical
+- Promotion baseline is per category, so two promotions of the same category (1 and 4 Electronics; 2 and 7 Fashion) share one outside average, as in the profile report
+- Promotion revenue uses item-level quantity x unit_price of Completed items by product category and order date; it does not use the item's promotion_id tag (D6/D7)
+- Reconciliation tests compare totals only; the per-order rule (order_total = sum of its lines) is left to Phase 9 (5.30, still open)
+- Unit tests pin `as_of_date` / `data_start_date` through `overrides: vars`, so they never read real tables
+
+## Phase 6 model notes
+- `int_customer_ltv` (2000 rows): all customers; zero-order customers (289) have LTV 0, count 0, NULL aov/last purchase/days. Tiers 1194 / 588 / 218 = profile. Top customer 1297 with 134,546.18
+- `int_order_metrics` (12,805 rows = distinct customer x month in stg_orders): overall cancelled 6.50%, returned 4.00% (= profile). 10,633 customer-months flagged repeat. Overall repeat purchase rate (customers with 2+ Completed / 1+) is 1466 / 1711 = 85.7%, computed from int_customer_ltv, not stored as a column
+- `int_product_stock_status` (200 rows): LOW_STOCK 10 (identical list to profile); HIGH_DEMAND 10 (identical list), all 5 planted hot products (13, 55, 102, 122, 195) flagged; no product has zero 30-day sales, so days-left is never NULL on real data (the NULL case is covered by a unit test)
+- `int_promotion_performance` (8 rows): all 8 uplifts equal the profile report to 0.1 (56.1, 51.1, 53.6, 139.2, 41.4, 42.3, 124.1, 54.9); day counts clipped to 2024-01-01..2025-12-31 (731 days); unit uplift is also stored
+
+## Phase 7-8 decisions
+- 2026-12-12: user approved the design incl. extra columns (as_of_date, current_price, promotion_label, has_promoted_item, net_quantity), natural integer keys (no surrogates; dims are Type 1 and history is in the snapshots), snapshots in MARTS, Phases 7 and 8 together
+- is_repeat_order added to fct_orders at the user's request (D9, ordered by order_date then order_id). A singular test compares the SET of (customer, month) with repeat_purchase_flag in int_order_metrics (10,633 both), not only the counts
+- CLAUDE.md gained a snapshot safety rule: never `--full-refresh` snapshots and never drop or replace snap_customers or snap_products without asking, because that deletes the history
+- Snapshots use the dbt 1.12 YAML form (`relation: ref(...)` in snapshots/_snapshots.yml), strategy `check`: the source has no business updated_at and `_loaded_at` is the file load time, so `timestamp` would create false versions. They read the deduplicated stg_ tables, so one row per key per run. check_cols: city, email, loyalty_score; price, category. A change in name or stock alone is not versioned
+- **transient: false is honoured for snapshots (verified):** SHOW and INFORMATION_SCHEMA say IS_TRANSIENT = NO for SNAP_CUSTOMERS and SNAP_PRODUCTS and YES for the 5 marts. Note: retention_time is still 1 day (account default), so Time Travel is not a backup; the permanent table only adds fail-safe. Reading the adapter source first looked inconclusive for snapshots, only the live check settled it
+- dim_customers and dim_products call as_of_date(), which reads stg_orders inside a macro, so each file starts with `-- depends_on: {{ ref('stg_orders') }}`. The first build failed on exactly this (2 compile errors, 41 tests skipped); fixed and rebuilt, nothing else changed
+- No grant was changed. ROLE_ANALYST is granted to ROLE_ENGINEER, so `USE ROLE` works. The existing future SELECT grants on MARTS gave the analyst SELECT on all 7 new tables automatically. The access test ran with `USE SECONDARY ROLES NONE`
+- Dashboard limits are written into the column descriptions, docs/data_model.md 3.5 and PLAN.md Phase 10 notes: Promotion page = D7 seasonality note, uplift is over the whole data range, label item-level promotion numbers; Inventory page = point-in-time view; tier, city and category are CURRENT values
+- Baseline caveat for Phase 11: load batch 2 into RAW only now that the baseline snapshot exists; dbt_valid_from is the snapshot run time, not the business date of the change
+
+## Phase 7-8 model notes
+- `dim_customers` (2000): stg_customers + int_customer_ltv; blank city shown as 'Unknown'. Top customer 1297, 134,546.18, Gold
+- `dim_products` (200): stg_products + int_product_stock_status; price renamed current_price. Top 30-day seller 122 (154 units), LOW_STOCK and HIGH_DEMAND
+- `dim_promotions` (8): stg_promotions + int_promotion_performance; promotion_label for dropdowns. Promotion 1 uplift 56.1 (matches Phase 6)
+- `fct_orders` (25,000): every status; net_revenue = order_total for Completed; is_repeat_order; has_promoted_item. Total net revenue 7,152,291.73
+- `fct_order_items` (59,771): customer_id, order_date, status and category copied on; line_total, net_line_revenue, net_quantity; no list price by design
+- `snap_customers` (2000 versions, all current) and `snap_products` (200): baseline taken 2026-12-12 11:16 run time; second run added 0 rows
+- Reconciliation: row counts equal staging for all 5; net_revenue orders = items = dim_customers.total_spend = 7,152,291.73 (difference 0)
+
+## Phase 9 decisions
+- Custom tests are singular tests reading the stg_ models; business rules severity error, data health severity warn and labelled as such. Rule 5 not duplicated: already covered by `> 0` and not_null tests on stg_order_items
+- H2 (top 20% share >= 60%) uses customers with at least one Completed order (1711, top 343 = 67.35%). The profile report used all 2000 customers (top 400 = 71.6%; same query gives 71.58%). User approved the 1711 denominator
+- Rule 3 compares with the current product category (no category changes in batch 2)
+- Proof clones needed a TRANSIENT scratch schema (SCRATCH_P9T): staging tables are transient and cannot be cloned into a permanent schema. The first permanent schema SCRATCH_P9 stayed empty. Both are on the cleanup list. H1 and H2 were proven with bulk updates on the clone (one row cannot move a share); a first H2 attempt did not fail and was replaced
+- Fixed an existing deprecation: `loaded_at_field` moved into `config` in _sources.yml. Added column descriptions for the RAW source tables
+- Backup schema INTERMEDIATE (analysts cannot see it; dbt does not rebuild it). Fingerprint comparison uses HASH_AGG(dbt_scd_id, dbt_valid_from, dbt_valid_to), the column set the Phase 7-8 values came from; HASH_AGG(*) gives different numbers for the same data
+- Exposure retail360_dashboard has a neutral owner name, no email or URL, and says PLANNED
+
+## Phase 9 test summary (dbt test, 254 total, all pass)
+staging 48 generic + 7 singular + 1 unit; intermediate 58 + 1 + 4; marts 106 + 4; snapshots 17 + 1; custom 5 business rule + 2 data health
+
 ## Next
+- Drop scratch schemas SCRATCH_P9 and SCRATCH_P9T (needs user OK); user runs `dbt docs serve` and screenshots the lineage graph
+- Phase 10: Streamlit in Snowflake - awaiting user go-ahead (update exposures.yml when the app exists)
 - **User:** check snowflake/01_roles_wh_db.sql against what you ran by hand; optionally look at the stage and RAW tables in Snowsight
-- Phase 5: dbt project setup and staging models - awaiting user go-ahead. The Task (4.12) that calls SP_LOAD_RAW_FILES is Phase 11
+- The Task (4.12) that calls SP_LOAD_RAW_FILES is Phase 11
 
 ## Issues
 - **RESOLVED 2026-12-10 (was conflict with 4.20):** WH_RETAIL360 is `type: ADAPTIVE` (size and auto_suspend are null), owned by ACCOUNTADMIN. Requirement says X-Small with auto-suspend enabled. ROLE_ENGINEER cannot alter it (only USAGE and OPERATE). User ran snowflake/00_warehouse_fix_accountadmin.sql; verified STANDARD, X-Small, auto_suspend 60, auto_resume true, grants OK.

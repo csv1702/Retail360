@@ -114,7 +114,7 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 - [x] 4.21 At least two roles: one for engineering (read/write)
   - Where implemented: ROLE_ENGINEER: full create/modify on all 4 schemas + USAGE/OPERATE/MODIFY on WH_RETAIL360 (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
 - [x] 4.22 At least two roles: one for analysts (read-only on MARTS)
-  - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup)
+  - Where implemented: ROLE_ANALYST: USAGE on DB/MARTS/WH + future SELECT on MARTS tables and views (verified; grants script in Phase 3) snowflake/01_roles_wh_db.sql (record of the manual setup) RE-VERIFIED Phase 7-8 (2026-12-12): as ROLE_ANALYST with secondary roles off, SELECT works on the 5 marts and 2 snapshots (their future grants applied automatically); RAW, STAGING and INTERMEDIATE are denied; DELETE and CREATE TABLE in MARTS are denied. No grants were changed.
 - [x] 4.23 Run a Time Travel query on one table
   - Where implemented: snowflake/09_time_travel_clone.sql (BEFORE(STATEMENT) and AT(TIMESTAMP) on a clone of RAW.PRODUCTS); output in docs/phase4_test_evidence.md
 - [x] 4.24 Run a zero-copy clone on one table
@@ -124,77 +124,77 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 
 ## 5. Implement ELT Transformations Using dbt
 
-- [ ] 5.1 Build the dbt project
-  - Where implemented:
-- [ ] 5.2 Use the dbt_utils package for common tests and helper macros
-  - Where implemented:
-- [ ] 5.3 Organise the project into folders for each layer (staging, intermediate, marts, snapshots)
-  - Where implemented:
-- [ ] 5.4 sources.yml pointing to the RAW tables
-  - Where implemented:
-- [ ] 5.5 Naming: stg_ prefix for staging models
-  - Where implemented:
-- [ ] 5.6 Naming: int_ prefix for intermediate models
-  - Where implemented:
-- [ ] 5.7 Naming: dim_ and fct_ prefixes for marts models
-  - Where implemented:
-- [ ] 5.8 Naming: snap_ prefix for snapshots
-  - Where implemented:
-- [ ] 5.9 Staging: clean and standardize customers
-  - Where implemented:
-- [ ] 5.10 Staging: clean and standardize products
-  - Where implemented:
-- [ ] 5.11 Staging: clean and standardize orders
-  - Where implemented:
-- [ ] 5.12 Staging: clean and standardize order items
-  - Where implemented:
-- [ ] 5.13 Staging: clean and standardize promotions
-  - Where implemented:
-- [ ] 5.14 Staging cleaning covers data types, casing, null handling, duplicate removal, status values
-  - Where implemented:
-- [ ] 5.15 int_customer_ltv: total spend, order count, AOV, last purchase date, days since last purchase, loyalty tier (e.g. Bronze / Silver / Gold)
-  - Where implemented:
-- [ ] 5.16 int_order_metrics: per customer and per month - total, cancelled and returned orders, cancellation rate, return rate, repeat purchase flag
-  - Where implemented:
-- [ ] 5.17 int_product_stock_status: units sold in the last 30 days, estimated days of stock left, LOW_STOCK and HIGH_DEMAND flags
-  - Where implemented:
-- [ ] 5.18 int_promotion_performance: revenue and units during vs outside the promotion window, uplift %
-  - Where implemented:
-- [ ] 5.19 Marts: dim_customers
-  - Where implemented:
-- [ ] 5.20 Marts: dim_products
-  - Where implemented:
-- [ ] 5.21 Marts: dim_promotions
-  - Where implemented:
-- [ ] 5.22 Marts: fct_orders
-  - Where implemented:
-- [ ] 5.23 Marts: fct_order_items
-  - Where implemented:
-- [ ] 5.24 Snapshot - Customers: city, email, loyalty score changes
-  - Where implemented:
-- [ ] 5.25 Snapshot - Products: price and category changes
-  - Where implemented:
-- [ ] 5.26 dbt test: unique on key columns
-  - Where implemented:
-- [ ] 5.27 dbt test: not_null on key columns
-  - Where implemented:
-- [ ] 5.28 dbt test: relationships on key columns
-  - Where implemented:
-- [ ] 5.29 dbt test: accepted_values on key columns
-  - Where implemented:
-- [ ] 5.30 At least two custom business-rule tests
-  - Where implemented:
-- [ ] 5.31 Document models and columns
-  - Where implemented:
-- [ ] 5.32 Generate the dbt docs
-  - Where implemented:
+- [x] 5.1 Build the dbt project
+  - Where implemented: dbt_retail360/dbt_project.yml, dbt_retail360/profiles.yml.example (real profiles.yml lives in the user .dbt folder, git-ignored); dbt debug OK, dbt build --select staging 60/60 pass (2026-12-12)
+- [x] 5.2 Use the dbt_utils package for common tests and helper macros
+  - Where implemented: dbt_retail360/packages.yml (dbt_utils 1.3.0, installed by dbt deps); used in dbt_retail360/models/staging/_staging.yml (accepted_range, expression_is_true)
+- [x] 5.3 Organise the project into folders for each layer (staging, intermediate, marts, snapshots)
+  - Where implemented: dbt_retail360/models/staging/, models/intermediate/.gitkeep, models/marts/.gitkeep, snapshots/.gitkeep; schema names via dbt_retail360/macros/generate_schema_name.sql
+- [x] 5.4 sources.yml pointing to the RAW tables
+  - Where implemented: dbt_retail360/models/staging/_sources.yml (source raw, 5 tables, loaded_at_field _loaded_at)
+- [x] 5.5 Naming: stg_ prefix for staging models
+  - Where implemented: dbt_retail360/models/staging/stg_customers.sql, stg_products.sql, stg_orders.sql, stg_order_items.sql, stg_promotions.sql
+- [x] 5.6 Naming: int_ prefix for intermediate models
+  - Where implemented: dbt_retail360/models/intermediate/int_customer_ltv.sql, int_order_metrics.sql, int_product_stock_status.sql, int_promotion_performance.sql
+- [x] 5.7 Naming: dim_ and fct_ prefixes for marts models
+  - Where implemented: dim_ and fct_ models in dbt_retail360/models/marts/ (dim_customers, dim_products, dim_promotions, fct_orders, fct_order_items)
+- [x] 5.8 Naming: snap_ prefix for snapshots
+  - Where implemented: dbt_retail360/snapshots/_snapshots.yml (snap_customers, snap_products)
+- [x] 5.9 Staging: clean and standardize customers
+  - Where implemented: dbt_retail360/models/staging/stg_customers.sql; unit test in models/staging/_staging_unit_tests.yml
+- [x] 5.10 Staging: clean and standardize products
+  - Where implemented: dbt_retail360/models/staging/stg_products.sql
+- [x] 5.11 Staging: clean and standardize orders
+  - Where implemented: dbt_retail360/models/staging/stg_orders.sql
+- [x] 5.12 Staging: clean and standardize order items
+  - Where implemented: dbt_retail360/models/staging/stg_order_items.sql
+- [x] 5.13 Staging: clean and standardize promotions
+  - Where implemented: dbt_retail360/models/staging/stg_promotions.sql
+- [x] 5.14 Staging cleaning covers data types, casing, null handling, duplicate removal, status values
+  - Where implemented: the five stg_ models (TRY_CAST/TRY_TO_DATE, TRIM/INITCAP/LOWER, macros/blank_to_null.sql, ROW_NUMBER de-duplication); row-loss guards in dbt_retail360/tests/assert_stg_*_no_dropped_keys.sql and assert_stg_order_items_promotion_cast.sql
+- [x] 5.15 int_customer_ltv: total spend, order count, AOV, last purchase date, days since last purchase, loyalty tier (e.g. Bronze / Silver / Gold)
+  - Where implemented: dbt_retail360/models/intermediate/int_customer_ltv.sql; tests and docs in _intermediate.yml; unit test in _intermediate_unit_tests.yml; tests/assert_int_customer_ltv_reconciles_to_orders.sql
+- [x] 5.16 int_order_metrics: per customer and per month - total, cancelled and returned orders, cancellation rate, return rate, repeat purchase flag
+  - Where implemented: dbt_retail360/models/intermediate/int_order_metrics.sql; tests and docs in _intermediate.yml; unit test in _intermediate_unit_tests.yml
+- [x] 5.17 int_product_stock_status: units sold in the last 30 days, estimated days of stock left, LOW_STOCK and HIGH_DEMAND flags
+  - Where implemented: dbt_retail360/models/intermediate/int_product_stock_status.sql; tests and docs in _intermediate.yml; unit test in _intermediate_unit_tests.yml
+- [x] 5.18 int_promotion_performance: revenue and units during vs outside the promotion window, uplift %
+  - Where implemented: dbt_retail360/models/intermediate/int_promotion_performance.sql (dbt_utils.date_spine, macros/as_of_date.sql, macros/data_start_date.sql); tests and docs in _intermediate.yml; unit test in _intermediate_unit_tests.yml
+- [x] 5.19 Marts: dim_customers
+  - Where implemented: dbt_retail360/models/marts/dim_customers.sql
+- [x] 5.20 Marts: dim_products
+  - Where implemented: dbt_retail360/models/marts/dim_products.sql
+- [x] 5.21 Marts: dim_promotions
+  - Where implemented: dbt_retail360/models/marts/dim_promotions.sql
+- [x] 5.22 Marts: fct_orders
+  - Where implemented: dbt_retail360/models/marts/fct_orders.sql (includes is_repeat_order, net_revenue)
+- [x] 5.23 Marts: fct_order_items
+  - Where implemented: dbt_retail360/models/marts/fct_order_items.sql (includes net_line_revenue, net_quantity)
+- [x] 5.24 Snapshot - Customers: city, email, loyalty score changes
+  - Where implemented: dbt_retail360/snapshots/_snapshots.yml snap_customers (strategy check on city, email, loyalty_score, table MARTS.SNAP_CUSTOMERS); baseline 2000 rows. Change capture is shown with batch 2 in Phase 11 [7.7]
+- [x] 5.25 Snapshot - Products: price and category changes
+  - Where implemented: dbt_retail360/snapshots/_snapshots.yml snap_products (strategy check on price, category, table MARTS.SNAP_PRODUCTS); baseline 200 rows. Change capture is shown with batch 2 in Phase 11 [7.7]
+- [x] 5.26 dbt test: unique on key columns
+  - Where implemented: STAGING PART DONE (unique on 5 primary keys) in dbt_retail360/models/staging/_staging.yml; INTERMEDIATE PART DONE (customer_id, product_id, promotion_id, customer x month) in dbt_retail360/models/intermediate/_intermediate.yml; item stays open until marts are covered in Phase 9 MARTS PART DONE (Phase 7-8: unique/not_null/relationships/accepted_values on the 5 marts and 2 snapshots) in dbt_retail360/models/marts/_marts.yml and dbt_retail360/snapshots/_snapshots.yml; item stays open until Phase 9 review. PHASE 9 REVIEW DONE: all layers covered; whole-project `dbt test` 254/254 pass (docs/testing.md).
+- [x] 5.27 dbt test: not_null on key columns
+  - Where implemented: STAGING PART DONE (not_null on keys and required columns) in dbt_retail360/models/staging/_staging.yml; INTERMEDIATE PART DONE in dbt_retail360/models/intermediate/_intermediate.yml; item stays open until marts are covered in Phase 9 MARTS PART DONE (Phase 7-8: unique/not_null/relationships/accepted_values on the 5 marts and 2 snapshots) in dbt_retail360/models/marts/_marts.yml and dbt_retail360/snapshots/_snapshots.yml; item stays open until Phase 9 review. PHASE 9 REVIEW DONE: see docs/testing.md.
+- [x] 5.28 dbt test: relationships on key columns
+  - Where implemented: STAGING PART DONE (orders->customers, order_items->orders/products/promotions) in dbt_retail360/models/staging/_staging.yml; INTERMEDIATE PART DONE (each int_ model's key -> its stg_ model) in dbt_retail360/models/intermediate/_intermediate.yml; item stays open until marts are covered in Phase 9 MARTS PART DONE (Phase 7-8: unique/not_null/relationships/accepted_values on the 5 marts and 2 snapshots) in dbt_retail360/models/marts/_marts.yml and dbt_retail360/snapshots/_snapshots.yml; item stays open until Phase 9 review. PHASE 9 REVIEW DONE: see docs/testing.md.
+- [x] 5.29 dbt test: accepted_values on key columns
+  - Where implemented: STAGING PART DONE (status, category, applicable_category) in dbt_retail360/models/staging/_staging.yml; INTERMEDIATE PART DONE (loyalty_tier, repeat/low-stock/high-demand flags) in dbt_retail360/models/intermediate/_intermediate.yml; item stays open until marts are covered in Phase 9 MARTS PART DONE (Phase 7-8: unique/not_null/relationships/accepted_values on the 5 marts and 2 snapshots) in dbt_retail360/models/marts/_marts.yml and dbt_retail360/snapshots/_snapshots.yml; item stays open until Phase 9 review. PHASE 9 REVIEW DONE: see docs/testing.md.
+- [x] 5.30 At least two custom business-rule tests
+  - Where implemented: dbt_retail360/tests/business_rules/ (rules 1, 2, 3, 4, 6; rule 5 covered by staging tests in models/staging/_staging.yml) and dbt_retail360/tests/data_health/ (2 warn checks); descriptions in dbt_retail360/tests/_custom_tests.yml; proof each can fail: docs/phase9_test_evidence.md; overview: docs/testing.md
+- [x] 5.31 Document models and columns
+  - Where implemented: descriptions on every source, source column, model, snapshot and column in dbt_retail360/models/staging/_sources.yml, _staging.yml, models/intermediate/_intermediate.yml, models/marts/_marts.yml, snapshots/_snapshots.yml (0 missing, checked from manifest.json); dbt_retail360/models/overview.md (docs home page); dbt_retail360/models/exposures.yml (planned dashboard)
+- [x] 5.32 Generate the dbt docs
+  - Where implemented: `dbt docs generate` and `--static` run on 2026-12-12; static single-file copy docs/dbt_docs_static.html (3.6 MB); serve locally with `dbt docs serve` (see docs/testing.md)
 
 ## 6. Analytics and Visualization
 
 - [ ] 6.1 Build the dashboard as a Streamlit app inside Snowflake (Snowsight - Projects - Streamlit)
   - Where implemented:
 - [ ] 6.2 Dashboard reads from the MARTS schema
-  - Where implemented:
+  - Where implemented: Groundwork only (Phase 7-8): MARTS holds everything every page and filter needs, mapping in docs/data_model.md 3.5; ROLE_ANALYST can read it. Stays open until the Streamlit app exists (Phase 10).
 - [ ] 6.3 Page Customer 360: LTV, last purchase, loyalty tier, order history
   - Where implemented:
 - [ ] 6.4 Page Sales and revenue: top products, revenue trend by category and month, AOV

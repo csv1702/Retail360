@@ -41,33 +41,44 @@ One phase at a time; wait for approval between phases.
 - [x] One-time backfill of the batch 1 manual loads and real-table smoke test (08_backfill_and_smoke_test.sql)
 - [x] Scratch objects dropped (12_cleanup_phase4_scratch.sql)
 
-## Phase 5 - dbt staging
-- [ ] dbt project setup, profiles via `.env` (profiles.yml git-ignored), packages.yml with dbt_utils [5.1, 5.2]
-- [ ] Layer folders (staging, intermediate, marts, snapshots); sources.yml on RAW tables [5.3, 5.4]
-- [ ] Model naming prefixes followed [5.5-5.8]
-- [ ] stg_ models for customers, products, orders, order items, promotions [5.9-5.13]
-- [ ] Cleaning: data types, casing, null handling, duplicate removal, status values [5.14]
+## Phase 5 - dbt staging (done 2026-12-12)
+- [x] dbt project setup, profiles.yml in the user .dbt folder (git-ignored, created by user), profiles.yml.example, packages.yml with dbt_utils 1.3.0 [5.1, 5.2]
+- [x] Layer folders (staging, intermediate, marts, snapshots); sources.yml on RAW tables [5.3, 5.4]
+- [x] Model naming prefixes followed [5.5-5.8] (stg_, int_, dim_/fct_ and snap_ all in place)
+- [x] stg_ models for customers, products, orders, order items, promotions [5.9-5.13]
+- [x] Cleaning: data types, casing, null handling, duplicate removal, status values [5.14]
+- [x] Staging generic tests, 5 row-loss guard tests, promotion_id cast guard, unit test for stg_customers (dbt build --select staging: 60/60 pass)
 
-## Phase 6 - dbt intermediate
-- [ ] int_customer_ltv [5.15]
-- [ ] int_order_metrics [5.16]
-- [ ] int_product_stock_status [5.17]
-- [ ] int_promotion_performance [5.18]
+## Phase 6 - dbt intermediate (done 2026-12-12)
+- [x] data_model.md 3.2 updated (days_during, days_outside) and 3.3 variables note added before coding
+- [x] dbt vars and macros as_of_date(), data_start_date() [D2-D4]
+- [x] int_customer_ltv [5.15]
+- [x] int_order_metrics [5.16]
+- [x] int_product_stock_status [5.17]
+- [x] int_promotion_performance [5.18]
+- [x] Intermediate tests, 2 reconciliation tests, 4 unit tests (dbt build --select intermediate: 67/67 pass); pinned-vars rerun gives identical tables
 
-## Phase 7 - dbt marts
-- [ ] dim_customers, dim_products, dim_promotions [5.19-5.21]
-- [ ] fct_orders, fct_order_items [5.22, 5.23]
-- [ ] Grant ROLE_ANALYST read-only on MARTS and verify [4.22]
+## Phase 7 - dbt marts (done 2026-12-12, built together with Phase 8)
+- [x] dim_customers, dim_products, dim_promotions [5.19-5.21]
+- [x] fct_orders (with is_repeat_order), fct_order_items [5.22, 5.23]
+- [x] ROLE_ANALYST read-only on MARTS verified; no grant was changed (the existing future grants cover the new tables) [4.22]
+- [x] Naming prefixes dim_ / fct_ [5.7]; marts part of the key tests [5.26-5.29]; spec in docs/data_model.md 3.5
 
-## Phase 8 - dbt snapshots
-- [ ] snap_ customers: city, email, loyalty score [5.24]
-- [ ] snap_ products: price and category [5.25]
+## Phase 8 - dbt snapshots (done 2026-12-12)
+- [x] snap_customers: city, email, loyalty score [5.24] (baseline 2000 rows)
+- [x] snap_products: price and category [5.25] (baseline 200 rows)
+- [x] snap_ prefix [5.8]; snapshots in MARTS, permanent tables (transient: false verified)
+- [ ] Showing the snapshots capture batch 2 changes is Phase 11 [7.7]. The baseline exists, so load batch 2 into RAW only AFTER this point
 
-## Phase 9 - dbt tests and docs
-- [ ] unique, not_null, relationships, accepted_values on key columns [5.26-5.29]
-- [ ] At least two custom business-rule tests [5.30]
-- [ ] Document models and columns [5.31]
-- [ ] `dbt docs generate` [5.32]
+## Phase 9 - dbt tests and docs (done 2026-12-12, scratch cleanup pending the user's OK)
+- [x] unique, not_null, relationships, accepted_values on key columns, all layers reviewed [5.26-5.29] (docs/testing.md)
+- [x] Custom business-rule tests: rules 1, 2, 3, 4, 6 (rule 5 covered by staging tests) plus 2 warn data-health checks [5.30] (tests/business_rules, tests/data_health)
+- [x] Proof each custom test can fail on a broken clone, 0 rows on real data (docs/phase9_test_evidence.md)
+- [x] Document models and columns: 0 missing descriptions, overview.md, exposures.yml (planned dashboard) [5.31]
+- [x] `dbt docs generate` and `--static` saved as docs/dbt_docs_static.html [5.32]
+- [x] Whole-project `dbt test`: 254/254 pass (docs/testing.md)
+- [x] Snapshot baseline backups in INTERMEDIATE, fingerprints match Phase 7-8 (snowflake/13_snapshot_backup.sql, docs/snowflake_notes.md section 5)
+- [ ] **[YOU]** OK to drop scratch schemas SCRATCH_P9 and SCRATCH_P9T; run `dbt docs serve` and screenshot the lineage graph
 
 ## Phase 10 - Streamlit in Snowflake
 - [ ] App reading from MARTS [6.1, 6.2]
@@ -78,6 +89,12 @@ One phase at a time; wait for approval between phases.
 - [ ] Filters: date range, category, loyalty tier, promotion [6.7-6.10]
 - [ ] **[YOU]** Create/deploy the Streamlit app in Snowsight (Projects - Streamlit) or confirm CLI deploy works; review it in the browser [6.1, 8.4]
 - [ ] Optional: Power BI second view [6.11] (only if user wants it)
+- Notes for this phase (from the Phase 7-8 design, approved 2026-12-12; details in docs/data_model.md 3.5):
+  - Promotion impact page: show the D7 seasonality note; say that uplift is computed over the WHOLE data range (the date filter only selects which promotions are listed); label numbers built from `promotion_id` / `is_promoted` as item-level (they can differ from uplift, which uses dates and category).
+  - Inventory page: say it is a point-in-time view as of `as_of_date`; the date filter does not apply.
+  - All pages: loyalty tier, city and category are CURRENT values (old orders appear under the current tier or category); history is in snap_customers and snap_products.
+  - Revenue: always use `net_revenue` / `net_line_revenue` / `net_quantity` (Completed only), never `order_total` or `line_total`, and never `dim_products.current_price` x quantity.
+  - Repeat purchase: per month from `fct_orders.is_repeat_order`; overall rate from `dim_customers.order_count` (>= 2 / >= 1).
 
 ## Phase 11 - Automation and batch-2 simulation
 - [ ] TSK_ daily task calling the load procedure [4.12, 7.1]

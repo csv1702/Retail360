@@ -73,6 +73,9 @@ int_promotion_performance, dim_customers, dim_products, dim_promotions, fct_orde
 - Run code after writing it and show the user the output.
 - Explain key decisions in simple language.
 - Ask the user when a requirement is ambiguous; do not guess.
+- Snapshot history cannot be rebuilt. Never run dbt with `--full-refresh` on snapshots (if a full refresh is
+  ever needed, add `--exclude resource_type:snapshot`), and never drop, replace or truncate the snapshot tables
+  (`snap_customers`, `snap_products`) without asking the user first. Doing so deletes the history.
 
 ## Alignment rules
 

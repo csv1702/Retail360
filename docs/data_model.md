@@ -79,7 +79,7 @@ Referenced by `order_items.order_id`.
 
 Foreign keys: none. Referenced by `order_items.promotion_id`.
 
-### 1.6 Business integrity rules (candidates for the custom dbt tests, 5.30)
+### 1.6 Business integrity rules (custom dbt tests in dbt_retail360/tests/business_rules, 5.30; rule 5 is covered by the generic staging tests)
 
 1. `orders.order_total` = sum of `quantity * unit_price` of its `order_items` (within 0.01).
 2. `promotions.end_date >= start_date`.
@@ -198,7 +198,59 @@ Shared terms (assuming recommended defaults D1 and D3)
 | `int_customer_ltv` | customer | customer_id, total_spend (LTV), order_count, aov, last_purchase_date, days_since_last_purchase, loyalty_tier | stg_customers, stg_orders |
 | `int_order_metrics` | customer x month | customer_id, order_month, total_orders, cancelled_orders, returned_orders, cancellation_rate, return_rate, repeat_purchase_flag | stg_orders |
 | `int_product_stock_status` | product | product_id, stock_quantity, reorder_level, units_sold_last_30d, est_days_of_stock_left, low_stock_flag, high_demand_flag | stg_products, stg_order_items, stg_orders |
-| `int_promotion_performance` | promotion | promotion_id, applicable_category, start_date, end_date, revenue_during, units_during, revenue_outside, units_outside, avg_daily_revenue_during, avg_daily_revenue_outside, uplift_pct (and uplift_pct_units) | stg_promotions, stg_order_items, stg_orders, stg_products |
+| `int_promotion_performance` | promotion | promotion_id, applicable_category, start_date, end_date, revenue_during, units_during, revenue_outside, units_outside, days_during, days_outside, avg_daily_revenue_during, avg_daily_revenue_outside, uplift_pct, uplift_pct_units | stg_promotions, stg_order_items, stg_orders, stg_products |
+
+`days_during` and `days_outside` (added 2026-12-12) are the day counts behind the averages: days of the promotion window
+inside the data range, and days of the data range that are in no window of that category. They make the averages checkable by hand.
+
+### 3.3 dbt variables (set in `dbt_project.yml`, overridable with `--vars`)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `as_of_date` | null = latest `order_date` in `stg_orders` (D3) | "Today" for days since last purchase, the 30-day stock window and the end of the promotion date range. Pin it with `--vars '{as_of_date: "2025-12-31"}'` |
+| `data_start_date` | null = earliest `order_date` in `stg_orders` | First day of the promotion date range, so promotion windows are clipped to the data |
+| `high_demand_percentile` | 0.95 (D4) | A product is HIGH_DEMAND when its 30-day units are at or above this percentile across all products and above 0 |
+| `loyalty_silver_min` | 40 (D2) | `loyalty_score` at or above this is Silver |
+| `loyalty_gold_min` | 70 (D2) | `loyalty_score` at or above this is Gold; below `loyalty_silver_min` is Bronze |
+
+LOW_STOCK (D5) is the fixed rule `stock_quantity < reorder_level`, so it has no variable. The 30-day stock window is fixed
+by the column name `units_sold_last_30d`.
+
+### 3.4 Change log
+
+- 2026-12-12: added `days_during`, `days_outside` to `int_promotion_performance` (3.2); added the variables note (3.3). No decision D1-D13 changed.
+- 2026-12-12: added section 3.5 (marts and snapshots). No decision D1-D13 changed.
+
+### 3.5 Section 5 marts and snapshots (schema MARTS, natural integer keys, all tables)
+
+Dimensions are Type 1 (current state, one row per key). History lives in the snapshots. Joins start from the staging table and
+use unique keys, so no row is dropped or multiplied (tested).
+
+| Model | Grain (one row per) | Columns |
+|---|---|---|
+| `dim_customers` | customer (2000) | customer_id, name, email, city ('Unknown' when blank), registration_date, loyalty_score, loyalty_tier, total_spend, order_count, aov, last_purchase_date, days_since_last_purchase, as_of_date |
+| `dim_products` | product (200) | product_id, name, category, current_price, stock_quantity, reorder_level, units_sold_last_30d, est_days_of_stock_left, low_stock_flag, high_demand_flag, as_of_date |
+| `dim_promotions` | promotion (8) | promotion_id, promotion_label, discount_pct, applicable_category, start_date, end_date, revenue_during, units_during, revenue_outside, units_outside, days_during, days_outside, avg_daily_revenue_during, avg_daily_revenue_outside, uplift_pct, uplift_pct_units |
+| `fct_orders` | order (25,000) | order_id, customer_id, order_date, order_month, status, order_total, item_count, units, is_completed, is_cancelled, is_returned, is_repeat_order, has_promoted_item, net_revenue |
+| `fct_order_items` | order item (59,771) | order_item_id, order_id, product_id, customer_id, order_date, order_month, order_status, quantity, unit_price, line_total, promotion_id, category, discount_pct, is_promoted, net_line_revenue, net_quantity |
+| `snap_customers` | customer version | all `stg_customers` columns plus dbt_scd_id, dbt_updated_at, dbt_valid_from, dbt_valid_to. Tracks city, email, loyalty_score (strategy `check`) |
+| `snap_products` | product version | all `stg_products` columns plus the dbt_ columns. Tracks price, category (strategy `check`) |
+
+Rules
+- D1: `net_revenue` (fct_orders), `net_line_revenue` and `net_quantity` (fct_order_items) count Completed orders only; `order_total` and `line_total` do not filter by status.
+- D9: `fct_orders.is_repeat_order` = a Completed order that is not the customer's first Completed order (order by order_date, order_id). Distinct (customer_id, order_month) with TRUE equals `int_order_metrics` rows with `repeat_purchase_flag` TRUE (singular test).
+- `fct_order_items.unit_price` is the price charged at the time (D6). There is no list price on the fact on purpose.
+- Snapshots read the deduplicated staging tables, live in MARTS and are permanent tables (`transient: false`). `dbt_valid_to` NULL = current version. `dbt_valid_from` is the run time of the snapshot, not the business date of the change.
+
+Values that are CURRENT, not point-in-time (shown in the column descriptions and the dashboard notes)
+- `loyalty_tier`, `loyalty_score`, `city`, `email` in dim_customers; `category` and `current_price` in dim_products; `category` in fct_order_items. After a later batch, old orders appear under the new tier or category. History: the snapshots.
+- `as_of_date`, `days_since_last_purchase`, `units_sold_last_30d`, `est_days_of_stock_left`, the flags and all promotion figures move when a later batch raises `as_of_date`.
+
+Dashboard limits (to appear on the pages)
+- Promotion impact: uplift and day counts are computed over the whole data range; the date filter only chooses which promotions are listed. Show the D7 seasonality note. Numbers built from `promotion_id` (item-level) differ from uplift (dates and category) and must be labelled item-level.
+- Inventory monitoring: a point-in-time view as of `as_of_date`; the date filter does not apply.
+
+Dashboard mapping (section 6): Customer 360 = dim_customers + fct_orders (history) + fct_order_items. Sales and revenue = fct_order_items (top products, category x month) + fct_orders (AOV, cancellation and return rate, repeat orders per month via `is_repeat_order`) + dim_customers.order_count (overall repeat rate). Inventory = dim_products. Promotion impact = dim_promotions + fct_order_items.promotion_id. Filters: date = order_date; category = category / applicable_category; loyalty tier = join customer_id to dim_customers; promotion = promotion_id / has_promoted_item / dim_promotions.
 
 ---
 

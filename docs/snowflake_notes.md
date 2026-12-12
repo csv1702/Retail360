@@ -55,3 +55,20 @@ With the default `SKIP_FILE`, one such error makes the whole file fail: nothing 
 These are caught later: the shape checks in `05_verify_raw_load.sql`, then the dbt staging cleanup and dbt tests. I did not add a shape check inside the procedure.
 
 Also: the procedure counts a file as loaded once its path is in the table's `_source_file` or in AUDIT_LOG. A `FAILED` file is retried on every run until it is fixed and re-uploaded, so the problem stays visible.
+
+## 5. Snapshot backup (Phase 9, before batch 2)
+
+Snapshot history cannot be rebuilt, so the two snapshot tables were zero-copy cloned on 2026-12-12 by `snowflake/13_snapshot_backup.sql` (`CREATE TABLE IF NOT EXISTS`, never `OR REPLACE`).
+
+| Backup object | Source | Rows | Content fingerprint |
+|---|---|---|---|
+| `RETAIL360.INTERMEDIATE.SNAP_CUSTOMERS_BASELINE_BACKUP` | `MARTS.SNAP_CUSTOMERS` | 2000 | 1834249477094937886 |
+| `RETAIL360.INTERMEDIATE.SNAP_PRODUCTS_BASELINE_BACKUP` | `MARTS.SNAP_PRODUCTS` | 200 | -3754103602830875820 |
+
+Fingerprint = `HASH_AGG(dbt_scd_id, dbt_valid_from, dbt_valid_to)`, the same column set as the Phase 7-8 baseline, and both values match it exactly. (`HASH_AGG(*)` over all columns gives different numbers, -7208695067904518799 and 3241978003032859947, because it includes more columns; live table and backup also match each other under it.) Both backups are permanent tables (IS_TRANSIENT = NO).
+
+Why INTERMEDIATE: ROLE_ANALYST cannot read it, ROLE_ENGINEER can write there, and dbt only rebuilds objects it owns, so nothing overwrites the backups. Risk: dropping the whole INTERMEDIATE schema would drop them too.
+
+How to restore (ask the project owner first; it replaces the live snapshot): stop the pipeline, then
+`CREATE OR REPLACE TABLE MARTS.SNAP_CUSTOMERS CLONE INTERMEDIATE.SNAP_CUSTOMERS_BASELINE_BACKUP;` (same for products), and check that ROLE_ANALYST can still read the table (the future grants on MARTS should apply; verify).
+A restore returns only the baseline: changes captured after the backup are lost, so refresh the backup (under a new name) before any risky change.
