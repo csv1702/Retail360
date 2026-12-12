@@ -1,0 +1,102 @@
+version: 2
+
+# Snapshots (SCD type 2) in schema MARTS. They read the deduplicated staging tables, so each key has exactly one
+# row per run. strategy 'check' creates a new version only when a tracked column really changes (the source has no
+# business updated_at; _loaded_at is the file load time and would create false versions).
+# transient: false makes the snapshot tables permanent (kind TABLE, with fail-safe) instead of TRANSIENT; verified with SHOW TABLES.
+# Time Travel retention is still 1 day (the account default), so it is not a backup. The history cannot be rebuilt.
+# NEVER run these with --full-refresh or drop them without asking (see CLAUDE.md).
+snapshots:
+  - name: snap_customers
+    description: >
+      History of customer city, email and loyalty_score (SCD type 2), one row per version. The current version has
+      dbt_valid_to NULL. dbt_valid_from is the run time of the snapshot that first saw the version, not the business
+      date of the change. City is kept as in staging (NULL when blank), not 'Unknown'.
+    relation: ref('stg_customers')
+    config:
+      schema: MARTS
+      unique_key: customer_id
+      strategy: check
+      check_cols: [city, email, loyalty_score]
+      transient: false
+    columns:
+      - name: customer_id
+        description: "Customer key. Several rows per customer when city, email or loyalty_score changed."
+        data_tests:
+          - not_null
+      - name: city
+        description: "City in this version. NULL when blank in the source."
+      - name: email
+        description: "Email (lower case) in this version."
+        data_tests:
+          - not_null
+      - name: loyalty_score
+        description: "Loyalty score (0 to 100) in this version. The tier of this version follows the dbt vars thresholds (D2)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: dbt_scd_id
+        description: "Unique id of one version (hash of the key and dbt_updated_at)."
+        data_tests:
+          - unique
+          - not_null
+      - name: dbt_valid_from
+        description: "Run time of the snapshot that first saw this version."
+        data_tests:
+          - not_null
+      - name: dbt_valid_to
+        description: "Run time of the snapshot that replaced this version. NULL = current version."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [customer_id, dbt_valid_from]
+
+  - name: snap_products
+    description: >
+      History of product price and category (SCD type 2), one row per version. The current version has dbt_valid_to
+      NULL. price here is the list price in that version; it is not the price charged on an order (see fct_order_items.unit_price).
+    relation: ref('stg_products')
+    config:
+      schema: MARTS
+      unique_key: product_id
+      strategy: check
+      check_cols: [price, category]
+      transient: false
+    columns:
+      - name: product_id
+        description: "Product key. Several rows per product when price or category changed."
+        data_tests:
+          - not_null
+      - name: category
+        description: "Category in this version."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: price
+        description: "List price in this version."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: dbt_scd_id
+        description: "Unique id of one version (hash of the key and dbt_updated_at)."
+        data_tests:
+          - unique
+          - not_null
+      - name: dbt_valid_from
+        description: "Run time of the snapshot that first saw this version."
+        data_tests:
+          - not_null
+      - name: dbt_valid_to
+        description: "Run time of the snapshot that replaced this version. NULL = current version."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [product_id, dbt_valid_from]

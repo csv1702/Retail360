@@ -1,0 +1,454 @@
+version: 2
+
+# Marts (schema MARTS). The dashboard reads only these tables (requirement 6.2).
+# Natural integer keys. The dimensions are Type 1 (current state); history is in snap_customers and snap_products.
+# Dashboard notes (also in docs/PLAN.md Phase 10):
+#  - Promotion page: show the D7 seasonality note; uplift is computed over the WHOLE data range (the date filter only
+#    chooses which promotions to list); label numbers built from fct_order_items.promotion_id as item-level.
+#  - Inventory page: point-in-time view as of as_of_date; the date filter does not apply.
+#  - All pages: loyalty tier, city and category are CURRENT values (history is re-labelled, see the snapshots).
+
+models:
+  - name: dim_customers
+    description: >
+      One row per customer (current state). Lifetime value, order count, AOV, last purchase and loyalty tier from
+      int_customer_ltv (Completed orders only, D1). Loyalty tier, loyalty_score and city are CURRENT values: if they
+      change in a later batch, all of the customer's old orders are shown under the new tier. Use snap_customers for history.
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: "Customer name."
+        data_tests:
+          - not_null
+      - name: email
+        description: "Email, lower case. CURRENT value (history in snap_customers)."
+        data_tests:
+          - not_null
+      - name: city
+        description: "City, or 'Unknown' when blank in the source (display only). CURRENT value (history in snap_customers, where a blank stays NULL)."
+        data_tests:
+          - not_null
+      - name: registration_date
+        description: "Date the customer registered."
+        data_tests:
+          - not_null
+      - name: loyalty_score
+        description: "Loyalty score 0 to 100. CURRENT value (history in snap_customers)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: loyalty_tier
+        description: "Bronze (score below 40), Silver (40 to 69), Gold (70 and above), D2. CURRENT tier: old orders are not re-tiered in time, they take the customer's current tier."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+      - name: total_spend
+        description: "Lifetime value: sum of order_total of Completed orders (D1). 0 when the customer has none."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: order_count
+        description: "Number of Completed orders. Repeat purchase rate overall = customers with order_count >= 2 / customers with order_count >= 1 (D9)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: aov
+        description: "Average order value = total_spend / order_count over Completed orders. NULL when order_count is 0."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: last_purchase_date
+        description: "Latest order_date among Completed orders. NULL when the customer has none."
+      - name: days_since_last_purchase
+        description: "Days from last_purchase_date to as_of_date. NULL when there is no purchase. Moves forward when a later batch raises as_of_date."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: as_of_date
+        description: "The 'today' used for days_since_last_purchase (D3): the latest order_date in the data unless pinned with a dbt var."
+        data_tests:
+          - not_null
+
+  - name: dim_products
+    description: >
+      One row per product (current state), with the stock status from int_product_stock_status. This is a point-in-time
+      view as of as_of_date: the date filter of the dashboard does not apply to it. Price and category are CURRENT values.
+    columns:
+      - name: product_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: name
+        description: "Product name."
+        data_tests:
+          - not_null
+      - name: category
+        description: "Product category, CURRENT value. fct_order_items.category copies it, so a category change would restate old sales (none in batch 2; history in snap_products)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: current_price
+        description: "CURRENT list price. Do NOT multiply by quantity to value an order: after a price change it is wrong for old orders and ignores promotion discounts. Use fct_order_items.unit_price, line_total or net_line_revenue."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: stock_quantity
+        description: "Units on hand (static source column, not reduced by orders)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: reorder_level
+        description: "Stock level below which the product is LOW_STOCK."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: units_sold_last_30d
+        description: "Units in Completed orders in the 30 days ending at as_of_date. Moves when a later batch raises as_of_date."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: est_days_of_stock_left
+        description: "stock_quantity / (units_sold_last_30d / 30), one decimal. An estimate only (stock is static). NULL when there were no sales (D5)."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: low_stock_flag
+        description: "TRUE when stock_quantity is strictly below reorder_level (D5)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: high_demand_flag
+        description: "TRUE when units_sold_last_30d is above 0 and at or above the 95th percentile of all products (D4)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: as_of_date
+        description: "The date the stock figures are measured at (D3). Show it on the Inventory page: the page is a point-in-time view."
+        data_tests:
+          - not_null
+
+  - name: dim_promotions
+    description: >
+      One row per promotion with its performance from int_promotion_performance: revenue and units during vs outside the
+      window and uplift %. All figures are computed over the WHOLE data range; a date filter on the dashboard can only choose
+      which promotions to list, it cannot recompute uplift for a sub-range. Seasonal peaks can raise the outside average (D7),
+      so uplift is a comparison, not proof of cause.
+    columns:
+      - name: promotion_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: promotion_label
+        description: "Readable label for filters, for example 'Promo 1 - Electronics 15% (2024-03-01 to 2024-03-10)'."
+        data_tests:
+          - not_null
+      - name: discount_pct
+        description: "Discount in percent (15.00 = 15%)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+                inclusive: false
+      - name: applicable_category
+        description: "Product category the promotion applies to."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: start_date
+        description: "First day of the window."
+        data_tests:
+          - not_null
+      - name: end_date
+        description: "Last day of the window."
+        data_tests:
+          - not_null
+      - name: revenue_during
+        description: "Revenue (Completed orders) of the category inside the window."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: units_during
+        description: "Units of the category sold inside the window (Completed orders)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: revenue_outside
+        description: "Revenue of the category on days of the data range that are in no window of that category."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: units_outside
+        description: "Units of the category sold on the same outside days."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: days_during
+        description: "Days of the window inside the data range."
+        data_tests:
+          - not_null
+      - name: days_outside
+        description: "Days of the data range in no window of the category."
+        data_tests:
+          - not_null
+      - name: avg_daily_revenue_during
+        description: "revenue_during / days_during."
+      - name: avg_daily_revenue_outside
+        description: "revenue_outside / days_outside. The baseline; seasonal peaks can raise it (D7)."
+      - name: uplift_pct
+        description: "(avg_daily_revenue_during - avg_daily_revenue_outside) / avg_daily_revenue_outside x 100. Computed over the whole data range. A comparison, not proof of cause (D7)."
+      - name: uplift_pct_units
+        description: "Same formula on units."
+
+  - name: fct_orders
+    description: >
+      One row per order of every status. order_total is non-zero for Cancelled and Returned orders, so never sum order_total
+      for revenue: use net_revenue (Completed only, D1). Order-health rates use all orders as the denominator (D8).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "net_revenue <= order_total"
+    columns:
+      - name: order_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Customer who placed the order."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_date
+        description: "Date of the order."
+        data_tests:
+          - not_null
+      - name: order_month
+        description: "First day of the month of order_date."
+        data_tests:
+          - not_null
+      - name: status
+        description: "Completed, Cancelled or Returned."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Cancelled', 'Returned']
+      - name: order_total
+        description: "Sum of quantity x unit_price of the order's items, whatever the status. Not revenue for Cancelled or Returned orders; use net_revenue."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: item_count
+        description: "Number of order items."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: units
+        description: "Total quantity over the order's items, whatever the status."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: is_completed
+        description: "TRUE when status is Completed."
+        data_tests:
+          - not_null
+      - name: is_cancelled
+        description: "TRUE when status is Cancelled. Cancellation rate = count of TRUE / all orders (D8)."
+        data_tests:
+          - not_null
+      - name: is_returned
+        description: "TRUE when status is Returned. Return rate = count of TRUE / all orders (D8)."
+        data_tests:
+          - not_null
+      - name: is_repeat_order
+        description: "TRUE for a Completed order that is not the customer's first Completed order (D9, ordered by order_date then order_id). FALSE for first orders and for Cancelled or Returned orders. Count distinct customer and month with TRUE to get the monthly repeat purchase flag of int_order_metrics."
+        data_tests:
+          - not_null
+      - name: has_promoted_item
+        description: "TRUE when at least one item carries a promotion_id. Item-level tag (D6), not the date-and-category rule used for uplift (D7), so numbers can differ from dim_promotions. Label them as item-level."
+        data_tests:
+          - not_null
+      - name: net_revenue
+        description: "order_total for Completed orders, 0 otherwise (D1). Use this for revenue and AOV (sum of net_revenue / count of Completed orders)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+
+  - name: fct_order_items
+    description: >
+      One row per order item. unit_price is the price charged at the time (already discounted, D6); there is no list price on
+      this table on purpose. category is the product's CURRENT category, so a later category change would restate old sales.
+      Use net_line_revenue and net_quantity for sales (Completed only, D1).
+    data_tests:
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "line_total = quantity * unit_price"
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "is_promoted = (promotion_id is not null)"
+    columns:
+      - name: order_item_id
+        description: "Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Order the item belongs to."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        description: "Product sold."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: customer_id
+        description: "Customer who placed the order (copied from the order, so the loyalty tier filter needs no extra join to fct_orders)."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: order_date
+        description: "Date of the order. Use it for the date range filter."
+        data_tests:
+          - not_null
+      - name: order_month
+        description: "First day of the month of order_date."
+        data_tests:
+          - not_null
+      - name: order_status
+        description: "Status of the parent order: Completed, Cancelled or Returned."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Cancelled', 'Returned']
+      - name: quantity
+        description: "Units on this line."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: unit_price
+        description: "Price actually charged per unit at the time of the order, after any promotion discount (D6). Not the current list price."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: line_total
+        description: "quantity x unit_price, whatever the order status. Not revenue for Cancelled or Returned orders; use net_line_revenue."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: promotion_id
+        description: "Promotion tagged on the item, NULL when none (D6). Item-level tag; the uplift in dim_promotions uses dates and category (D7)."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_promotions')
+                field: promotion_id
+      - name: category
+        description: "CURRENT category of the product (not the category at the time of the order)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: discount_pct
+        description: "Discount percent of the item's promotion. NULL when the item has no promotion."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+                inclusive: false
+      - name: is_promoted
+        description: "TRUE when promotion_id is not NULL. Item-level promotion flag; label promotion numbers built on it as item-level."
+        data_tests:
+          - not_null
+      - name: net_line_revenue
+        description: "line_total for items of Completed orders, 0 otherwise (D1). Use this for revenue by product, category and month."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: net_quantity
+        description: "quantity for items of Completed orders, 0 otherwise (D1). Use this for units sold and top products."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
