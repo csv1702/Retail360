@@ -1,0 +1,25 @@
+name: retail360
+version: "1.0.0"
+config-version: 2
+profile: retail360
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
+
+clean-targets: ["target", "dbt_packages"]
+
+# Every layer is a TABLE (about 60k rows on an X-Small warehouse).
+# +schema is the exact Snowflake schema name; see macros/generate_schema_name.sql.
+models:
+  retail360:
+    staging:
+      +materialized: table
+      +schema: STAGING
+    intermediate:
+      +materialized: table
+      +schema: INTERMEDIATE
+    marts:
+      +materialized: table
+      +schema: MARTS

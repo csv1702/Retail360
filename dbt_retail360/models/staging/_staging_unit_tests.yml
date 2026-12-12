@@ -1,0 +1,28 @@
+version: 2
+
+unit_tests:
+  - name: test_stg_customers_dedup_and_cleaning
+    description: >
+      Exact duplicate collapses to one row; a duplicate copy with a blank email loses to the copy with the email;
+      a later-loaded row with a changed city wins over the earlier one. Email is trimmed and lower-cased.
+    model: stg_customers
+    given:
+      - input: source('raw', 'customers')
+        rows:
+          # (a) exact duplicate
+          - {customer_id: "1", name: "Asha Rao", email: "asha@example.com", city: "Pune", registration_date: "2023-01-05", loyalty_score: "50", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+          - {customer_id: "1", name: "Asha Rao", email: "asha@example.com", city: "Pune", registration_date: "2023-01-05", loyalty_score: "50", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+          # (b) duplicate copy with blank email, listed first so order alone cannot save it
+          - {customer_id: "2", name: "Ravi Iyer", email: null, city: "Delhi", registration_date: "2023-02-10", loyalty_score: "20", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+          - {customer_id: "2", name: "Ravi Iyer", email: "  Ravi@Example.COM ", city: "Delhi", registration_date: "2023-02-10", loyalty_score: "20", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+          # (c) later load with a changed city
+          - {customer_id: "3", name: "Meena Das", email: "meena@example.com", city: "Pune", registration_date: "2023-03-15", loyalty_score: "70", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+          - {customer_id: "3", name: "Meena Das", email: "meena@example.com", city: "Mumbai", registration_date: "2023-03-15", loyalty_score: "70", _source_file: "batch2/customers.csv", _loaded_at: "2026-02-01 10:00:00"}
+          # blank city becomes NULL
+          - {customer_id: "4", name: "Kabir Shah", email: "kabir@example.com", city: "   ", registration_date: "2023-04-01", loyalty_score: "10", _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+    expect:
+      rows:
+        - {customer_id: 1, name: "Asha Rao", email: "asha@example.com", city: "Pune", registration_date: "2023-01-05", loyalty_score: 50, _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+        - {customer_id: 2, name: "Ravi Iyer", email: "ravi@example.com", city: "Delhi", registration_date: "2023-02-10", loyalty_score: 20, _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}
+        - {customer_id: 3, name: "Meena Das", email: "meena@example.com", city: "Mumbai", registration_date: "2023-03-15", loyalty_score: 70, _source_file: "batch2/customers.csv", _loaded_at: "2026-02-01 10:00:00"}
+        - {customer_id: 4, name: "Kabir Shah", email: "kabir@example.com", city: null, registration_date: "2023-04-01", loyalty_score: 10, _source_file: "batch1/customers.csv", _loaded_at: "2026-01-01 10:00:00"}

@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Original CSV data loaded as-is into RETAIL360.RAW by SP_LOAD_RAW_FILES. Every business column is VARCHAR. Duplicates, padding and mixed case are still present."
+    database: RETAIL360
+    schema: RAW
+    loaded_at_field: _loaded_at
+    tables:
+      - name: customers
+        description: "One row per customer per loaded file. Customers that changed in batch 2 appear again with the new values."
+      - name: products
+        description: "One row per product per loaded file. Products with a price change in batch 2 appear again."
+      - name: orders
+        description: "One row per order per loaded file. Status may have mixed case or padding."
+      - name: order_items
+        description: "One row per order line per loaded file. promotion_id is empty when no promotion applied."
+      - name: promotions
+        description: "One row per promotion per loaded file. Category may have padding."

@@ -1,0 +1,19 @@
+# Template only - contains no secrets.
+# Copy this file to  ~/.dbt/profiles.yml  (your user's .dbt folder, OUTSIDE the repo) and fill in the values.
+# You can type the values directly, or export the SNOWFLAKE_* environment variables in your shell first.
+# dbt does not read .env by itself.
+retail360:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"            # <orgname-accountname>
+      user: "{{ env_var('SNOWFLAKE_USER') }}"                  # <your_snowflake_login>
+      authenticator: snowflake_jwt                              # key-pair authentication
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"   # <path_to_private_key.p8>
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"  # delete if the key is not encrypted
+      role: ROLE_ENGINEER
+      warehouse: WH_RETAIL360
+      database: RETAIL360
+      schema: STAGING
+      threads: 4

@@ -1,0 +1,200 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Clean customers, one row per customer_id. Latest load wins; on a tie the row with email and city wins."
+    columns:
+      - name: customer_id
+        description: "Primary key. Integer customer identifier."
+        data_tests: [unique, not_null]
+      - name: name
+        description: "Customer full name, trimmed."
+        data_tests: [not_null]
+      - name: email
+        description: "Email, trimmed and lower-cased. Never blank after de-duplication."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "like '%@%'"
+      - name: city
+        description: "City, trimmed. NULL when blank in the source (allowed)."
+      - name: registration_date
+        description: "Date the customer registered."
+        data_tests: [not_null]
+      - name: loyalty_score
+        description: "Loyalty score, integer 0 to 100."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: _source_file
+        description: "Lineage: stage path of the file the kept row came from."
+      - name: _loaded_at
+        description: "Lineage: time the kept row was loaded into RAW."
+
+  - name: stg_products
+    description: "Clean products, one row per product_id. Latest load wins (batch 2 carries price changes)."
+    columns:
+      - name: product_id
+        description: "Primary key. Integer product identifier."
+        data_tests: [unique, not_null]
+      - name: name
+        description: "Product name, trimmed."
+        data_tests: [not_null]
+      - name: category
+        description: "Product category, trimmed and title-cased."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: price
+        description: "Current list price, NUMBER(12,2), above 0."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: stock_quantity
+        description: "Units on hand, 0 or more."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: reorder_level
+        description: "Stock level below which the product counts as LOW_STOCK, 0 or more."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: _source_file
+        description: "Lineage: stage path of the file the kept row came from."
+      - name: _loaded_at
+        description: "Lineage: time the kept row was loaded into RAW."
+
+  - name: stg_orders
+    description: "Clean orders, one row per order_id, with status standardised to Completed, Cancelled or Returned."
+    columns:
+      - name: order_id
+        description: "Primary key. Integer order identifier."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Foreign key to stg_customers."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_date
+        description: "Date the order was placed."
+        data_tests: [not_null]
+      - name: status
+        description: "Order status, trimmed and title-cased."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Completed', 'Cancelled', 'Returned']
+      - name: order_total
+        description: "Order total, NUMBER(12,2), 0 or more."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: _source_file
+        description: "Lineage: stage path of the file the kept row came from."
+      - name: _loaded_at
+        description: "Lineage: time the kept row was loaded into RAW."
+
+  - name: stg_order_items
+    description: "Clean order lines, one row per order_item_id. unit_price is the price actually charged after any promotion."
+    columns:
+      - name: order_item_id
+        description: "Primary key. Integer order line identifier."
+        data_tests: [unique, not_null]
+      - name: order_id
+        description: "Foreign key to stg_orders."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: product_id
+        description: "Foreign key to stg_products."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: quantity
+        description: "Units ordered, above 0."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: unit_price
+        description: "Price charged per unit, NUMBER(12,2), above 0."
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: promotion_id
+        description: "Optional foreign key to stg_promotions. NULL means no promotion."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_promotions')
+                field: promotion_id
+              config:
+                where: "promotion_id is not null"
+      - name: _source_file
+        description: "Lineage: stage path of the file the kept row came from."
+      - name: _loaded_at
+        description: "Lineage: time the kept row was loaded into RAW."
+
+  - name: stg_promotions
+    description: "Clean promotions, one row per promotion_id."
+    columns:
+      - name: promotion_id
+        description: "Primary key. Integer promotion identifier."
+        data_tests: [unique, not_null]
+      - name: discount_pct
+        description: "Discount percentage, above 0 and at most 100."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+                inclusive: true
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "> 0"
+      - name: applicable_category
+        description: "Product category the promotion applies to, trimmed and title-cased."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Electronics', 'Fashion', 'Home', 'Beauty', 'Sports', 'Grocery']
+      - name: start_date
+        description: "First day of the promotion window."
+        data_tests: [not_null]
+      - name: end_date
+        description: "Last day of the promotion window."
+        data_tests: [not_null]
+      - name: _source_file
+        description: "Lineage: stage path of the file the kept row came from."
+      - name: _loaded_at
+        description: "Lineage: time the kept row was loaded into RAW."
