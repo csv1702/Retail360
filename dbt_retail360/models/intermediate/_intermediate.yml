@@ -1,0 +1,257 @@
+version: 2
+
+models:
+  - name: int_customer_ltv
+    description: >
+      One row per customer (all customers, including those with no Completed orders). Lifetime value, order count,
+      average order value, last purchase and loyalty tier. Only Completed orders count (D1). Tier comes from
+      loyalty_score using the thresholds in dbt_project.yml vars (D2). Days since last purchase is measured to as_of_date (D3).
+    columns:
+      - name: customer_id
+        description: "Primary key. One row per customer in stg_customers."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: total_spend
+        description: "Lifetime value: sum of order_total over the customer's Completed orders. 0 when the customer has none."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: order_count
+        description: "Number of Completed orders. 0 when the customer has none."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: aov
+        description: "Average order value = total_spend / order_count over Completed orders. NULL when order_count is 0."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: last_purchase_date
+        description: "Latest order_date among Completed orders. NULL when the customer has none."
+      - name: days_since_last_purchase
+        description: "Days from last_purchase_date to as_of_date (latest order_date in the data unless pinned). NULL when there is no purchase."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: loyalty_tier
+        description: "Bronze (score below 40), Silver (40 to 69), Gold (70 and above). Thresholds are dbt vars (D2)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: int_order_metrics
+    description: >
+      One row per customer and month in which the customer placed at least one order, built from all orders of every
+      status. Rates use all orders as the denominator (D8). The repeat flag follows D9.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [customer_id, order_month]
+      - dbt_utils.expression_is_true:
+          arguments:
+            expression: "cancelled_orders + returned_orders <= total_orders"
+    columns:
+      - name: customer_id
+        description: "Customer who placed the orders. Part of the grain."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: order_month
+        description: "First day of the calendar month of order_date. Part of the grain."
+        data_tests:
+          - not_null
+      - name: total_orders
+        description: "Orders of every status placed by the customer in the month."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: cancelled_orders
+        description: "Orders with status Cancelled in the month."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: returned_orders
+        description: "Orders with status Returned in the month."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: cancellation_rate
+        description: "cancelled_orders / total_orders (all statuses in the denominator, D8), between 0 and 1."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: return_rate
+        description: "returned_orders / total_orders (all statuses in the denominator, D8), between 0 and 1."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: repeat_purchase_flag
+        description: >
+          TRUE when the month holds a Completed order that is not the customer's first Completed order ever (D9).
+          A second Completed order in the same month as the first also gives TRUE.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+  - name: int_product_stock_status
+    description: >
+      One row per product (all products). Units sold in the 30 days ending at as_of_date, estimated days of stock left,
+      and the LOW_STOCK and HIGH_DEMAND flags. Only Completed orders count as sales (D1).
+    columns:
+      - name: product_id
+        description: "Primary key. One row per product in stg_products."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id
+      - name: stock_quantity
+        description: "Units on hand (static source column, not decremented by orders)."
+        data_tests:
+          - not_null
+      - name: reorder_level
+        description: "Stock level below which the product is LOW_STOCK."
+        data_tests:
+          - not_null
+      - name: units_sold_last_30d
+        description: "Units in Completed orders between as_of_date minus 29 days and as_of_date, both included. 0 when none."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: est_days_of_stock_left
+        description: "stock_quantity / (units_sold_last_30d / 30), one decimal. NULL when there were no sales (D5)."
+        data_tests:
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: ">= 0"
+      - name: low_stock_flag
+        description: "TRUE when stock_quantity is strictly below reorder_level (D5)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: high_demand_flag
+        description: "TRUE when units_sold_last_30d is above 0 and at or above the high_demand_percentile of all products (D4)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+  - name: int_promotion_performance
+    description: >
+      One row per promotion. Revenue and units during the promotion window versus all other days of the data range that
+      are in no window of the same category (D7), compared as average per day. Windows are clipped to the data range.
+      Caveat: seasonal or festive peaks can raise the outside average too, so uplift is a comparison, not proof of cause.
+    columns:
+      - name: promotion_id
+        description: "Primary key. One row per promotion in stg_promotions."
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_promotions')
+                field: promotion_id
+      - name: applicable_category
+        description: "Product category the promotion applies to."
+        data_tests:
+          - not_null
+      - name: start_date
+        description: "First day of the promotion window."
+        data_tests:
+          - not_null
+      - name: end_date
+        description: "Last day of the promotion window."
+        data_tests:
+          - not_null
+      - name: revenue_during
+        description: "Revenue (quantity x unit_price, Completed orders) of the category inside the window."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: units_during
+        description: "Units of the category sold inside the window (Completed orders)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: revenue_outside
+        description: "Revenue of the category on all days of the data range that are in no window of that category."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: units_outside
+        description: "Units of the category sold on the same outside days."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: days_during
+        description: "Days of the window that fall inside the data range (clipped)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: days_outside
+        description: "Days of the data range that are in no window of the category."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: avg_daily_revenue_during
+        description: "revenue_during / days_during."
+      - name: avg_daily_revenue_outside
+        description: "revenue_outside / days_outside. The baseline."
+      - name: uplift_pct
+        description: >
+          (avg_daily_revenue_during - avg_daily_revenue_outside) / avg_daily_revenue_outside x 100, one decimal.
+          NULL when the baseline is 0. Seasonal peaks can raise the baseline, so read it as a comparison.
+      - name: uplift_pct_units
+        description: "Same formula as uplift_pct, on units. NULL when the baseline is 0."

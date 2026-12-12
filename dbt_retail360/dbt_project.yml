@@ -10,6 +10,14 @@ snapshot-paths: ["snapshots"]
 
 clean-targets: ["target", "dbt_packages"]
 
+# Business variables (docs/data_model.md section 3.3). Override with --vars '{as_of_date: "2025-12-31"}'.
+vars:
+  as_of_date: null              # null = latest order_date in stg_orders (D3)
+  data_start_date: null         # null = earliest order_date in stg_orders
+  high_demand_percentile: 0.95  # D4
+  loyalty_silver_min: 40        # D2: score >= 40 is Silver
+  loyalty_gold_min: 70          # D2: score >= 70 is Gold, below 40 is Bronze
+
 # Every layer is a TABLE (about 60k rows on an X-Small warehouse).
 # +schema is the exact Snowflake schema name; see macros/generate_schema_name.sql.
 models:

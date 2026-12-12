@@ -1,0 +1,143 @@
+version: 2
+
+# Unit tests with mocked rows. as_of_date and data_start_date are pinned so nothing reads the real tables.
+unit_tests:
+
+  # 1. Loyalty tier boundaries (D2), zero-order customer, Completed-only spend (D1).
+  - name: test_int_customer_ltv_tiers_and_completed_only
+    description: >
+      Scores 0, 39 are Bronze; 40, 69 are Silver; 70, 100 are Gold. Customer 1 has a Completed order (100) and a
+      Cancelled one (50): only the Completed one counts. Customers 2-6 have no orders: LTV 0, count 0, NULL aov,
+      NULL last purchase, NULL days since.
+    model: int_customer_ltv
+    overrides:
+      vars:
+        as_of_date: "2025-12-31"
+    given:
+      - input: ref('stg_customers')
+        rows:
+          - {customer_id: 1, loyalty_score: 0}
+          - {customer_id: 2, loyalty_score: 39}
+          - {customer_id: 3, loyalty_score: 40}
+          - {customer_id: 4, loyalty_score: 69}
+          - {customer_id: 5, loyalty_score: 70}
+          - {customer_id: 6, loyalty_score: 100}
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, customer_id: 1, order_date: "2025-12-21", status: "Completed", order_total: 100.00}
+          - {order_id: 2, customer_id: 1, order_date: "2025-12-25", status: "Cancelled", order_total: 50.00}
+    expect:
+      rows:
+        - {customer_id: 1, total_spend: 100.00, order_count: 1, aov: 100.00, last_purchase_date: "2025-12-21", days_since_last_purchase: 10, loyalty_tier: "Bronze"}
+        - {customer_id: 2, total_spend: 0, order_count: 0, aov: null, last_purchase_date: null, days_since_last_purchase: null, loyalty_tier: "Bronze"}
+        - {customer_id: 3, total_spend: 0, order_count: 0, aov: null, last_purchase_date: null, days_since_last_purchase: null, loyalty_tier: "Silver"}
+        - {customer_id: 4, total_spend: 0, order_count: 0, aov: null, last_purchase_date: null, days_since_last_purchase: null, loyalty_tier: "Silver"}
+        - {customer_id: 5, total_spend: 0, order_count: 0, aov: null, last_purchase_date: null, days_since_last_purchase: null, loyalty_tier: "Gold"}
+        - {customer_id: 6, total_spend: 0, order_count: 0, aov: null, last_purchase_date: null, days_since_last_purchase: null, loyalty_tier: "Gold"}
+
+  # 2. Repeat purchase flag (D9) and all-orders denominator (D8).
+  - name: test_int_order_metrics_repeat_flag_and_rates
+    description: >
+      Customer 1: two Completed orders in January, so January is a repeat month (second order in the same month).
+      Customer 2: a Cancelled order, then the first Completed order in January (not repeat), then a Completed order in
+      February (repeat). Customer 3: only a Cancelled order (rate 1, not repeat). Customer 4: a Returned order and a
+      first Completed order in the same month (the Returned order is not a purchase, so not repeat).
+    model: int_order_metrics
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, customer_id: 1, order_date: "2025-01-05", status: "Completed", order_total: 10}
+          - {order_id: 2, customer_id: 1, order_date: "2025-01-20", status: "Completed", order_total: 10}
+          - {order_id: 3, customer_id: 2, order_date: "2025-01-03", status: "Cancelled", order_total: 10}
+          - {order_id: 4, customer_id: 2, order_date: "2025-01-10", status: "Completed", order_total: 10}
+          - {order_id: 5, customer_id: 2, order_date: "2025-02-02", status: "Completed", order_total: 10}
+          - {order_id: 6, customer_id: 3, order_date: "2025-03-01", status: "Cancelled", order_total: 10}
+          - {order_id: 7, customer_id: 4, order_date: "2025-03-02", status: "Returned", order_total: 10}
+          - {order_id: 8, customer_id: 4, order_date: "2025-03-05", status: "Completed", order_total: 10}
+    expect:
+      rows:
+        - {customer_id: 1, order_month: "2025-01-01", total_orders: 2, cancelled_orders: 0, returned_orders: 0, cancellation_rate: 0, return_rate: 0, repeat_purchase_flag: true}
+        - {customer_id: 2, order_month: "2025-01-01", total_orders: 2, cancelled_orders: 1, returned_orders: 0, cancellation_rate: 0.5, return_rate: 0, repeat_purchase_flag: false}
+        - {customer_id: 2, order_month: "2025-02-01", total_orders: 1, cancelled_orders: 0, returned_orders: 0, cancellation_rate: 0, return_rate: 0, repeat_purchase_flag: true}
+        - {customer_id: 3, order_month: "2025-03-01", total_orders: 1, cancelled_orders: 1, returned_orders: 0, cancellation_rate: 1, return_rate: 0, repeat_purchase_flag: false}
+        - {customer_id: 4, order_month: "2025-03-01", total_orders: 2, cancelled_orders: 0, returned_orders: 1, cancellation_rate: 0, return_rate: 0.5, repeat_purchase_flag: false}
+
+  # 3. Uplift on a tiny example that can be checked by hand.
+  - name: test_int_promotion_performance_uplift_by_hand
+    description: >
+      Data range 2025-01-01 to 2025-01-10 (10 days). Home promotion on Jan 4-5. Completed Home sales: Jan 1 2x100,
+      Jan 4 1x100, Jan 5 3x100, Jan 8 1x400; a Cancelled Home order on Jan 6 (1x1000) must be ignored.
+      DURING: 2 days, revenue 400, units 4, so 200 per day and 2 units per day.
+      OUTSIDE: 8 days (Jan 1-3, 6-10), revenue 200 + 400 = 600, units 2 + 1 = 3, so 75 per day and 0.375 units per day.
+      Uplift revenue = (200 - 75) / 75 = 166.7 percent. Uplift units = (2 - 0.375) / 0.375 = 433.3 percent.
+      Beauty promotion on Jan 9-10: its only sale (Jan 9, 1x50) is inside the window, so the baseline is 0 and uplift is NULL.
+    model: int_promotion_performance
+    overrides:
+      vars:
+        as_of_date: "2025-01-10"
+        data_start_date: "2025-01-01"
+    given:
+      - input: ref('stg_promotions')
+        rows:
+          - {promotion_id: 1, applicable_category: "Home", start_date: "2025-01-04", end_date: "2025-01-05"}
+          - {promotion_id: 2, applicable_category: "Beauty", start_date: "2025-01-09", end_date: "2025-01-10"}
+      - input: ref('stg_products')
+        rows:
+          - {product_id: 1, category: "Home"}
+          - {product_id: 2, category: "Beauty"}
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, order_date: "2025-01-04", status: "Completed"}
+          - {order_id: 2, order_date: "2025-01-05", status: "Completed"}
+          - {order_id: 3, order_date: "2025-01-01", status: "Completed"}
+          - {order_id: 4, order_date: "2025-01-08", status: "Completed"}
+          - {order_id: 5, order_date: "2025-01-06", status: "Cancelled"}
+          - {order_id: 6, order_date: "2025-01-09", status: "Completed"}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_item_id: 1, order_id: 1, product_id: 1, quantity: 1, unit_price: 100.00}
+          - {order_item_id: 2, order_id: 2, product_id: 1, quantity: 3, unit_price: 100.00}
+          - {order_item_id: 3, order_id: 3, product_id: 1, quantity: 2, unit_price: 100.00}
+          - {order_item_id: 4, order_id: 4, product_id: 1, quantity: 1, unit_price: 400.00}
+          - {order_item_id: 5, order_id: 5, product_id: 1, quantity: 1, unit_price: 1000.00}
+          - {order_item_id: 6, order_id: 6, product_id: 2, quantity: 1, unit_price: 50.00}
+    expect:
+      rows:
+        - {promotion_id: 1, applicable_category: "Home", start_date: "2025-01-04", end_date: "2025-01-05", revenue_during: 400, units_during: 4, revenue_outside: 600, units_outside: 3, days_during: 2, days_outside: 8, avg_daily_revenue_during: 200.00, avg_daily_revenue_outside: 75.00, uplift_pct: 166.7, uplift_pct_units: 433.3}
+        - {promotion_id: 2, applicable_category: "Beauty", start_date: "2025-01-09", end_date: "2025-01-10", revenue_during: 50, units_during: 1, revenue_outside: 0, units_outside: 0, days_during: 2, days_outside: 8, avg_daily_revenue_during: 25.00, avg_daily_revenue_outside: 0.00, uplift_pct: null, uplift_pct_units: null}
+
+  # 4. Stock window edges, NULL days left, LOW_STOCK strictness, HIGH_DEMAND percentile.
+  - name: test_int_product_stock_status_window_and_flags
+    description: >
+      as_of 2025-12-31, so the 30-day window is 2025-12-02 to 2025-12-31 inclusive. Product 1: an order on Dec 2 (3 units)
+      counts, an order on Dec 1 (5 units) does not. Product 2: Dec 31 (6 units) counts, a Cancelled order of 100 units
+      does not. Product 3: no sales, so days left is NULL. LOW_STOCK is strict: stock 10 with reorder 10 is FALSE,
+      stock 9 with reorder 10 is TRUE. Units are 3, 6, 0; the 95th percentile (continuous) is 3 + 0.9 x 3 = 5.7,
+      so only product 2 (6 units) is HIGH_DEMAND.
+    model: int_product_stock_status
+    overrides:
+      vars:
+        as_of_date: "2025-12-31"
+    given:
+      - input: ref('stg_products')
+        rows:
+          - {product_id: 1, stock_quantity: 10, reorder_level: 10}
+          - {product_id: 2, stock_quantity: 9, reorder_level: 10}
+          - {product_id: 3, stock_quantity: 50, reorder_level: 5}
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1, order_date: "2025-12-02", status: "Completed"}
+          - {order_id: 2, order_date: "2025-12-01", status: "Completed"}
+          - {order_id: 3, order_date: "2025-12-31", status: "Completed"}
+          - {order_id: 4, order_date: "2025-12-10", status: "Cancelled"}
+      - input: ref('stg_order_items')
+        rows:
+          - {order_item_id: 1, order_id: 1, product_id: 1, quantity: 3}
+          - {order_item_id: 2, order_id: 2, product_id: 1, quantity: 5}
+          - {order_item_id: 3, order_id: 3, product_id: 2, quantity: 6}
+          - {order_item_id: 4, order_id: 4, product_id: 2, quantity: 100}
+    expect:
+      rows:
+        - {product_id: 1, stock_quantity: 10, reorder_level: 10, units_sold_last_30d: 3, est_days_of_stock_left: 100.0, low_stock_flag: false, high_demand_flag: false}
+        - {product_id: 2, stock_quantity: 9, reorder_level: 10, units_sold_last_30d: 6, est_days_of_stock_left: 45.0, low_stock_flag: true, high_demand_flag: true}
+        - {product_id: 3, stock_quantity: 50, reorder_level: 5, units_sold_last_30d: 0, est_days_of_stock_left: null, low_stock_flag: false, high_demand_flag: false}
