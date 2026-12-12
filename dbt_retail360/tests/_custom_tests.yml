@@ -1,0 +1,18 @@
+version: 2
+
+# Descriptions of the custom singular tests (shown in dbt docs). Business rules: severity error. Data health: severity warn.
+data_tests:
+  - name: assert_rule1_order_total_equals_items
+    description: "Business rule 1 (D6): every order's order_total equals the sum of quantity x unit_price of its items, within 0.01. Returns the failing orders."
+  - name: assert_rule2_promotion_dates_valid
+    description: "Business rule 2: a promotion's end_date is on or after its start_date. Returns the failing promotions."
+  - name: assert_rule3_promoted_item_matches_promotion
+    description: "Business rule 3: an item with a promotion_id is in the promotion's category and ordered inside its window. Returns the failing items with the reason."
+  - name: assert_rule4_order_not_before_registration
+    description: "Business rule 4: an order is not dated before the customer's registration_date. Returns the failing orders."
+  - name: assert_rule6_no_overlapping_promotions
+    description: "Business rule 6 (D6): two promotions of the same category never share a day. Returns each overlapping pair."
+  - name: assert_health_cancel_return_shares
+    description: "DATA HEALTH (warn, not a business rule): cancelled share of all orders is 5-8% and returned share is 3-5%."
+  - name: assert_health_top20_customer_revenue_share
+    description: "DATA HEALTH (warn, not a business rule): the top 20% of customers with a Completed order bring at least 60% of Completed revenue."

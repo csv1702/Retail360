@@ -1,0 +1,18 @@
+version: 2
+
+exposures:
+  - name: retail360_dashboard
+    label: Retail360 Streamlit dashboard (PLANNED)
+    type: dashboard
+    maturity: low
+    description: >
+      PLANNED, NOT BUILT YET (Phase 10). Streamlit in Snowflake app with four pages: Customer 360, Sales and revenue,
+      Inventory monitoring, Promotion impact. It reads only the MARTS schema. This entry is updated when the app exists.
+    owner:
+      name: Retail360 project team
+    depends_on:
+      - ref('dim_customers')
+      - ref('dim_products')
+      - ref('dim_promotions')
+      - ref('fct_orders')
+      - ref('fct_order_items')

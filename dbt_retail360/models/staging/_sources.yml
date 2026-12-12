@@ -5,15 +5,97 @@ sources:
     description: "Original CSV data loaded as-is into RETAIL360.RAW by SP_LOAD_RAW_FILES. Every business column is VARCHAR. Duplicates, padding and mixed case are still present."
     database: RETAIL360
     schema: RAW
-    loaded_at_field: _loaded_at
+    config:
+      loaded_at_field: _loaded_at
     tables:
       - name: customers
         description: "One row per customer per loaded file. Customers that changed in batch 2 appear again with the new values."
+        columns:
+          - name: customer_id
+            description: "Customer id as text. Duplicate rows exist (about 1%)."
+          - name: name
+            description: "Customer name as text."
+          - name: email
+            description: "Email as text. Blank (NULL) on injected duplicate copies; may have mixed case."
+          - name: city
+            description: "City as text. Blank (NULL) for about 1% of rows."
+          - name: registration_date
+            description: "Registration date as text (YYYY-MM-DD)."
+          - name: loyalty_score
+            description: "Loyalty score as text, 0 to 100."
+          - name: _source_file
+            description: "Stage path of the CSV file the row came from, for example batch1/customers.csv."
+          - name: _loaded_at
+            description: "Time the row was loaded into RAW."
       - name: products
         description: "One row per product per loaded file. Products with a price change in batch 2 appear again."
+        columns:
+          - name: product_id
+            description: "Product id as text."
+          - name: name
+            description: "Product name as text."
+          - name: category
+            description: "Category as text. May have mixed case or padding."
+          - name: price
+            description: "List price as text."
+          - name: stock_quantity
+            description: "Units on hand as text."
+          - name: reorder_level
+            description: "Reorder level as text."
+          - name: _source_file
+            description: "Stage path of the CSV file the row came from."
+          - name: _loaded_at
+            description: "Time the row was loaded into RAW."
       - name: orders
         description: "One row per order per loaded file. Status may have mixed case or padding."
+        columns:
+          - name: order_id
+            description: "Order id as text. Duplicate rows exist (about 1%)."
+          - name: customer_id
+            description: "Customer id as text."
+          - name: order_date
+            description: "Order date as text (YYYY-MM-DD)."
+          - name: status
+            description: "Status as text. 13 spelling variants of Completed, Cancelled and Returned (case and padding)."
+          - name: order_total
+            description: "Order total as text."
+          - name: _source_file
+            description: "Stage path of the CSV file the row came from."
+          - name: _loaded_at
+            description: "Time the row was loaded into RAW."
       - name: order_items
         description: "One row per order line per loaded file. promotion_id is empty when no promotion applied."
+        columns:
+          - name: order_item_id
+            description: "Order line id as text. Duplicate rows exist (about 1%)."
+          - name: order_id
+            description: "Order id as text."
+          - name: product_id
+            description: "Product id as text."
+          - name: quantity
+            description: "Units ordered as text."
+          - name: unit_price
+            description: "Price charged per unit as text, after any promotion discount."
+          - name: promotion_id
+            description: "Promotion id as text. NULL when the line had no promotion."
+          - name: _source_file
+            description: "Stage path of the CSV file the row came from."
+          - name: _loaded_at
+            description: "Time the row was loaded into RAW."
       - name: promotions
         description: "One row per promotion per loaded file. Category may have padding."
+        columns:
+          - name: promotion_id
+            description: "Promotion id as text."
+          - name: discount_pct
+            description: "Discount percent as text, for example 15.00 means 15%."
+          - name: applicable_category
+            description: "Product category the promotion applies to, as text. May have padding."
+          - name: start_date
+            description: "First day of the promotion as text."
+          - name: end_date
+            description: "Last day of the promotion as text."
+          - name: _source_file
+            description: "Stage path of the CSV file the row came from."
+          - name: _loaded_at
+            description: "Time the row was loaded into RAW."
