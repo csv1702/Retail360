@@ -6,3 +6,6 @@ __pycache__/
 target/
 dbt_packages/
 logs/
+
+# Snowflake CLI local build folder
+streamlit_app/output/

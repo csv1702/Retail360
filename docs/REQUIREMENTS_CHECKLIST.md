@@ -191,26 +191,26 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 
 ## 6. Analytics and Visualization
 
-- [ ] 6.1 Build the dashboard as a Streamlit app inside Snowflake (Snowsight - Projects - Streamlit)
-  - Where implemented:
-- [ ] 6.2 Dashboard reads from the MARTS schema
-  - Where implemented: Groundwork only (Phase 7-8): MARTS holds everything every page and filter needs, mapping in docs/data_model.md 3.5; ROLE_ANALYST can read it. Stays open until the Streamlit app exists (Phase 10).
-- [ ] 6.3 Page Customer 360: LTV, last purchase, loyalty tier, order history
-  - Where implemented:
-- [ ] 6.4 Page Sales and revenue: top products, revenue trend by category and month, AOV
-  - Where implemented:
-- [ ] 6.5 Page Inventory monitoring: low-stock and high-demand alerts
-  - Where implemented:
-- [ ] 6.6 Page Promotion impact: uplift by promotion and category
-  - Where implemented:
-- [ ] 6.7 Interactive filter: date range
-  - Where implemented:
-- [ ] 6.8 Interactive filter: product category
-  - Where implemented:
-- [ ] 6.9 Interactive filter: loyalty tier
-  - Where implemented:
-- [ ] 6.10 Interactive filter: promotion
-  - Where implemented:
+- [x] 6.1 Build the dashboard as a Streamlit app inside Snowflake (Snowsight - Projects - Streamlit)
+  - Where implemented: streamlit_app/snowflake.yml, streamlit_app/streamlit_app.py; app RETAIL360.MARTS.RETAIL360_DASHBOARD (container runtime, system compute pool, query warehouse WH_RETAIL360), streamlit_app/pyproject.toml; docs/dashboard.md. Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
+- [x] 6.2 Dashboard reads from the MARTS schema
+  - Where implemented: streamlit_app/common/data_access.py (five MARTS tables, SELECT only, no SELECT *); enforced by streamlit_app/tests/run_queries.py (65/65 MATCH, static checks PASS); docs/dashboard.md.
+- [x] 6.3 Page Customer 360: LTV, last purchase, loyalty tier, order history
+  - Where implemented: streamlit_app/app_pages/customer_360.py (LTV, last purchase, tier, order history, order drill-down, tier overview, top customers). Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
+- [x] 6.4 Page Sales and revenue: top products, revenue trend by category and month, AOV
+  - Where implemented: streamlit_app/app_pages/sales_and_revenue.py (KPIs incl. AOV, revenue by category and month, top products by units and revenue, monthly volume). Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
+- [x] 6.5 Page Inventory monitoring: low-stock and high-demand alerts
+  - Where implemented: streamlit_app/app_pages/inventory_monitoring.py (LOW_STOCK, HIGH_DEMAND, urgent, days of stock left, as-of date). Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
+- [x] 6.6 Page Promotion impact: uplift by promotion and category
+  - Where implemented: streamlit_app/app_pages/promotion_impact.py (uplift by promotion and category, during vs outside, item-level revenue, D7 note). Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
+- [x] 6.7 Interactive filter: date range
+  - Where implemented: streamlit_app/streamlit_app.py sidebar date range (defaults from data); per-page applicability in each page's filter box.
+- [x] 6.8 Interactive filter: product category
+  - Where implemented: streamlit_app/streamlit_app.py sidebar category multiselect; streamlit_app/common/data_access.py.
+- [x] 6.9 Interactive filter: loyalty tier
+  - Where implemented: streamlit_app/streamlit_app.py sidebar loyalty tier multiselect; streamlit_app/common/data_access.py.
+- [x] 6.10 Interactive filter: promotion
+  - Where implemented: streamlit_app/streamlit_app.py sidebar promotion select; streamlit_app/common/data_access.py.
 - [ ] 6.11 (Optional) Connect Power BI to the MARTS schema for a second view of the same KPIs
   - Where implemented:
 
@@ -245,8 +245,8 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
   - Where implemented:
 - [ ] 8.3 dbt Project - staging, intermediate, marts, snapshots, tests, sources and packages
   - Where implemented:
-- [ ] 8.4 Dashboards - Streamlit in Snowflake app showing the key KPIs with interactive filters
-  - Where implemented:
+- [x] 8.4 Dashboards - Streamlit in Snowflake app showing the key KPIs with interactive filters
+  - Where implemented: streamlit_app/ (deployed app), docs/dashboard.md. Deployed 2026-12-12; queries verified 65/65; in-app check in Snowsight by the user is in progress (app loads as ROLE_ENGINEER 2026-12-13).
 - [ ] 8.5 Documentation: ERD
   - Where implemented:
 - [ ] 8.6 Documentation: project structure

@@ -1,0 +1,22 @@
+definition_version: 2
+entities:
+  retail360_dashboard:
+    type: streamlit
+    identifier:
+      name: RETAIL360_DASHBOARD
+      database: RETAIL360
+      schema: MARTS
+    title: Retail360 Dashboard
+    stage: STREAMLIT_RETAIL360_STAGE
+    query_warehouse: WH_RETAIL360
+    main_file: streamlit_app.py
+    # Explicit list: tests/, output/ and snowflake.yml itself are NOT uploaded.
+    # Pages live in app_pages/ (not pages/) and are registered with st.navigation in the entry file.
+    # The app runs on the container runtime, which installs from pyproject.toml (not environment.yml).
+    # Every file the runtime needs MUST be listed here: never deploy with --prune otherwise.
+    artifacts:
+      - streamlit_app.py
+      - pyproject.toml
+      - .streamlit/config.toml
+      - app_pages/*.py
+      - common/*.py

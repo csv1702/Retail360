@@ -80,14 +80,15 @@ One phase at a time; wait for approval between phases.
 - [x] Snapshot baseline backups in INTERMEDIATE, fingerprints match Phase 7-8 (snowflake/13_snapshot_backup.sql, docs/snowflake_notes.md section 5)
 - [ ] **[YOU]** OK to drop scratch schemas SCRATCH_P9 and SCRATCH_P9T; run `dbt docs serve` and screenshot the lineage graph
 
-## Phase 10 - Streamlit in Snowflake
-- [ ] App reading from MARTS [6.1, 6.2]
-- [ ] Page: Customer 360 [6.3]
-- [ ] Page: Sales and revenue [6.4]
-- [ ] Page: Inventory monitoring [6.5]
-- [ ] Page: Promotion impact [6.6], including a visible note that seasonal/festive peaks can raise daily averages outside promotion dates (decision D7)
-- [ ] Filters: date range, category, loyalty tier, promotion [6.7-6.10]
-- [ ] **[YOU]** Create/deploy the Streamlit app in Snowsight (Projects - Streamlit) or confirm CLI deploy works; review it in the browser [6.1, 8.4]
+## Phase 10 - Streamlit in Snowflake (built and deployed 2026-12-12; the in-app review in Snowsight is [YOU])
+- [x] App reading from MARTS [6.1, 6.2]
+- [x] Page: Customer 360 [6.3]
+- [x] Page: Sales and revenue [6.4]
+- [x] Page: Inventory monitoring [6.5]
+- [x] Page: Promotion impact [6.6], including a visible note that seasonal/festive peaks can raise daily averages outside promotion dates (decision D7)
+- [x] Filters: date range, category, loyalty tier, promotion [6.7-6.10]
+- [x] CLI deploy works (ends with a cosmetic host-format error, see docs/dashboard.md); grant USAGE to ROLE_ANALYST run. Runtime is the CONTAINER runtime (system compute pool, Streamlit 1.66.1), not the warehouse runtime planned; installs from pyproject.toml; cost to be checked in Cost Management. Lesson: never deploy with --prune unless every needed file is in the artifacts list
+- [ ] **[YOU]** Run the Snowsight checklist (all four pages, each filter, Refresh data, notes) as ROLE_ENGINEER and ROLE_ANALYST [6.1, 8.4]. Done so far (2026-12-13): app loads as ROLE_ENGINEER, Customer 360 header, notes and top customer confirmed. Stop the app when not in use (compute pool cost)
 - [ ] Optional: Power BI second view [6.11] (only if user wants it)
 - Notes for this phase (from the Phase 7-8 design, approved 2026-12-12; details in docs/data_model.md 3.5):
   - Promotion impact page: show the D7 seasonality note; say that uplift is computed over the WHOLE data range (the date filter only selects which promotions are listed); label numbers built from `promotion_id` / `is_promoted` as item-level (they can differ from uplift, which uses dates and category).
