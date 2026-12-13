@@ -8,7 +8,7 @@ USE ROLE ROLE_ENGINEER; USE WAREHOUSE WH_RETAIL360; USE DATABASE RETAIL360;
 
 SHOW TASKS LIKE 'TSK_LOAD_RAW_DAILY' IN SCHEMA RETAIL360.RAW;      -- state (suspended/started), schedule
 
-SELECT name, state, scheduled_time, completed_time, error_code, error_message
+SELECT name, state, scheduled_from, scheduled_time, completed_time, error_code, error_message
 FROM TABLE(RETAIL360.INFORMATION_SCHEMA.TASK_HISTORY(TASK_NAME => 'TSK_LOAD_RAW_DAILY', RESULT_LIMIT => 20))
 ORDER BY scheduled_time DESC;
 
@@ -57,7 +57,8 @@ GROUP BY 1, 2 ORDER BY 1 DESC, 3 DESC;
 SHOW COMPUTE POOLS;
 
 -- D4. Task runs older than 7 days / by other users
-SELECT name, state, scheduled_time, completed_time, error_message
+-- SCHEDULED_FROM: 'SCHEDULE' = run by the Task schedule, 'EXECUTE TASK' = started by hand (read from history 2026-12-13)
+SELECT name, state, scheduled_from, scheduled_time, completed_time, error_message
 FROM SNOWFLAKE.ACCOUNT_USAGE.TASK_HISTORY WHERE name = 'TSK_LOAD_RAW_DAILY'
 ORDER BY scheduled_time DESC LIMIT 20;
 

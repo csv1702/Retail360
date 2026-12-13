@@ -66,6 +66,10 @@ Snowsight, Projects, Streamlit, `RETAIL360_DASHBOARD`.
 ### Open as ROLE_ANALYST
 In Snowsight use **Switch Role** (bottom-left user menu) and choose ROLE_ANALYST, then Projects, Streamlit, `RETAIL360_DASHBOARD`. ROLE_ANALYST can see the app because it holds USAGE on it. Only the viewing role changes: the app's queries still run with the owner's rights (see Security above), so the analyst sees exactly what the owner's role can read, restricted only by what the code queries. Snowflake does not enforce "MARTS only" for the app; the code and test do. The analyst role itself stays read-only on MARTS and cannot read RAW, STAGING or INTERMEDIATE directly (verified in Phase 7-8).
 
+### After every session: check the compute pool (runbook rule)
+Stopping the app did **not** suspend the compute pool (measured 2026-12-13: `SYSTEM_COMPUTE_POOL_CPU` still ACTIVE, 1 service, never suspended since 2026-12-12, about 0.11 credit per hour). The 300 s auto-suspend does not fire while a service runs on the pool.
+So after each session run `SHOW COMPUTE POOLS`, and if the pool is ACTIVE run `ALTER COMPUTE POOL SYSTEM_COMPUTE_POOL_CPU SUSPEND;` (as a role that may operate it, e.g. the project owner as ACCOUNTADMIN; auto-resume is on). Details and numbers: `docs/automation.md`.
+
 ### Stop and start the app (keep it stopped when not in use)
 The app runs on a compute pool, which costs credits while it is active (auto-suspend is 300 s, but the pool can stay up while the app keeps running). In Snowsight, open the app and use the **Active** dropdown to stop it; use the same control to start it again. Keep it **stopped when not in use**. After a start or a restart the first load is slow (the pool starts and dependencies install). This control was described by the user and I did not test it; I did not find a CLI command for it. Check the real cost in Snowsight, Admin, Cost Management.
 

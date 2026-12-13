@@ -222,20 +222,20 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
   - Where implemented: scripts/run_pipeline.py (two dbt build passes = 270 nodes, same set as one full build), docs/automation.md section 2. Run 3 times on current data, all green, snapshots unchanged
 - [x] 7.3 Review the test results and any failed tests before publishing the marts
   - Where implemented: scripts/run_pipeline.py (summary table, failed/skipped list, exit codes, pass 2 only after a clean pass 1), scripts/tests/ (failure-path proof), docs/automation.md section 2-3. Known weak spot (mart-level test failing after the mart is built) documented
-- [ ] 7.4 Simulate an update: load a second batch containing new orders and order items
-  - Where implemented: Batch 2 file produced: data/batch2/orders.csv + order_items.csv (1,000 orders, Jan 2026). Loading and refresh happen in Phase 11. Not ticked yet
-- [ ] 7.5 Second batch also includes a few price and loyalty-score changes
-  - Where implemented: Batch 2 file produced: data/batch2/products.csv (30 price changes), customers.csv (100 loyalty-score, 10 city, 5 email changes). Loading happens in Phase 11. Not ticked yet
-- [ ] 7.6 Refresh the pipeline after the second batch
-  - Where implemented:
-- [ ] 7.7 Show that the snapshots captured the changes
-  - Where implemented:
-- [ ] 7.8 Monitor the pipeline: check task history
-  - Where implemented: snowflake/15_monitoring.sql sections A and D (INFORMATION_SCHEMA.TASK_HISTORY run: 1 run SUCCEEDED). Left open until the owner pastes the ACCOUNT_USAGE results
-- [ ] 7.9 Monitor the pipeline: check query history
-  - Where implemented: snowflake/15_monitoring.sql section B (run for ROLE_ENGINEER). Left open until the findings are written up in docs/automation.md after Part B
-- [ ] 7.10 Note the warehouse credits used
-  - Where implemented: snowflake/15_monitoring.sql sections C and D. Open: needs the owner's ACCOUNT_USAGE results
+- [x] 7.4 Simulate an update: load a second batch containing new orders and order items
+  - Where implemented: data/batch2/orders.csv + order_items.csv (1,000 orders, Jan 2026) uploaded to the stage and loaded by a scheduled run of TSK_LOAD_RAW_DAILY (03:14:27, SCHEDULED_FROM = SCHEDULE) calling SP_LOAD_RAW_FILES; AUDIT_LOG 5 x LOADED (115/30/1010/2376/1 rows, 0 rejected). Evidence: docs/batch2_simulation_evidence.md sections 2.1, 2.4; docs/automation.md (Scheduled-run evidence)
+- [x] 7.5 Second batch also includes a few price and loyalty-score changes
+  - Where implemented: data/batch2/products.csv (30 price changes), customers.csv (100 loyalty-score, 10 city, 5 email changes), loaded in the same run. Evidence: docs/batch2_simulation_evidence.md section 2.3
+- [x] 7.6 Refresh the pipeline after the second batch
+  - Where implemented: scripts/run_pipeline.py (two dbt passes, --indirect-selection cautious); pass 1 and pass 2 run separately, then a full idempotency run: 270 nodes, none twice, exit 0. Evidence: docs/batch2_simulation_evidence.md sections 2.2, 2.5, 3
+- [x] 7.7 Show that the snapshots captured the changes
+  - Where implemented: marts snapshots snap_customers (2115 rows, 115 closed) and snap_products (230 rows, 30 closed); version chain 0 gaps, reconciliation against the batch 1 and 2 rows 0 mismatches; post-batch-2 backups snowflake/16_snapshot_backup_postbatch2.sql. Evidence: docs/batch2_simulation_evidence.md section 2.3
+- [x] 7.8 Monitor the pipeline: check task history
+  - Where implemented: snowflake/15_monitoring.sql sections A and D (SCHEDULED_FROM added). Task history read as ROLE_ENGINEER and by the owner from ACCOUNT_USAGE: 2 runs SUCCEEDED, 02:20:14 manual (EXECUTE TASK, 3 s) and 03:14:27 scheduled (SCHEDULE, 9 s). Owner's ACCOUNT_USAGE re-run with SCHEDULED_FROM: 03:14:27 (9 s) SCHEDULE, 02:20:14 (3 s) EXECUTE_TASK (ACCOUNT_USAGE spells it with an underscore, INFORMATION_SCHEMA with a space), no errors. Evidence: docs/automation.md (Scheduled-run evidence, Monitoring final numbers)
+- [x] 7.9 Monitor the pipeline: check query history
+  - Where implemented: snowflake/15_monitoring.sql section B, run as ROLE_ENGINEER after batch 2: 5 COPY statements 0.5-0.7 s, scheduled CALL 7.8 s, about 1,900 dbt statements in 2 hours, none failed. Evidence: docs/automation.md (Monitoring final numbers)
+- [x] 7.10 Note the warehouse credits used
+  - Where implemented: snowflake/15_monitoring.sql sections C and D; owner's ACCOUNT_USAGE results recorded in docs/automation.md (Monitoring final numbers): WH_RETAIL360 1.110 (Dec 12) and 1.034 (Dec 13), all services about 5.2 credits in total, compute pool 0.867 on Dec 13. Part B added about 0.54 (warehouse) and 0.58 (compute pool). Runbook rule: suspend the compute pool after every dashboard session
 
 ## 8. Project Deliverables
 

@@ -1,8 +1,16 @@
-# Automation (Phase 11 part A)
+# Automation (Phase 11 parts A and B)
 
 Requirements: 4.12 (TSK_ naming), 7.1 (scheduled Task), 7.2 (dbt build from the command line after each load),
 7.3 (review test results before publishing the marts), 7.8-7.10 (monitoring).
-Batch 2 is NOT part of this document's proofs (that is Phase 11 part B).
+Part A (sections 1-4) has no batch 2. The batch 2 run is documented in the "Scheduled-run evidence" block of section 5 and in
+`docs/batch2_simulation_evidence.md`.
+
+> **RUNBOOK RULE (read before every dashboard session): after you finish, run `SHOW COMPUTE POOLS` and check `SYSTEM_COMPUTE_POOL_CPU`.
+> If its state is still ACTIVE, suspend it: `ALTER COMPUTE POOL SYSTEM_COMPUTE_POOL_CPU SUSPEND;` (needs a role that may operate the pool, e.g. the
+> project owner as ACCOUNTADMIN).**
+> Why: on 2026-12-13 the app had been stopped, but the pool was still ACTIVE with 1 service and 1 node, `resumed_on` still 2026-12-12 06:56, so it
+> had never suspended and ran continuously at about 0.11 credit per hour. The 300 s auto-suspend does not fire while a service is running on the pool,
+> and stopping the app did not, by itself, suspend the pool. Auto-resume is on, so a suspended pool starts again when the app is next opened.
 
 ## 1. The Task `RETAIL360.RAW.TSK_LOAD_RAW_DAILY`
 
@@ -59,24 +67,34 @@ the user's own dbt profile. Account hosts and URLs are redacted from console and
 Steps:
 1. Call `SP_LOAD_RAW_FILES()`, parse its summary. If any file FAILED the script stops (exit 2) unless `--allow-failed-load`.
 2. `dbt build` in two passes (models, tests, snapshots and unit tests together):
-   - pass 1: `--select path:models/staging path:models/intermediate`
-   - pass 2: `--exclude` the same two paths (marts, snapshots, all custom tests), only if pass 1 is clean
+   - pass 1: `--select path:models/staging path:models/intermediate --indirect-selection cautious`
+   - pass 2: `--exclude` the same two paths, same `--indirect-selection cautious` (marts, snapshots, every test that reads a mart), only if pass 1 is clean
 3. After each pass read `target/run_results.json` (deleted before each pass, so an old file is never read), print a table
    (model, snapshot, test, unit_test x pass, warn, fail, error, skipped) and list every failed, errored, skipped or warned node.
    Exposures and dbt NO-OP/REUSED are not counted.
 4. Exit codes: 0 ok, 1 dbt failure or skipped nodes, 2 load failed, 3 tool problem (snow/dbt missing, no results file), 4 bad usage.
 5. Log: `logs/pipeline_YYYYMMDD_HHMMSS.log` (git-ignored), timestamped lines.
 
-### Same ground as one `dbt build` (checked 2026-12-13 with `dbt ls`)
-| Selection | Models | Snapshots | Data tests | Unit tests | Total |
-|---|---|---|---|---|---|
-| Whole project | 14 | 2 | 249 | 5 | 270 |
-| Pass 1 | 9 | 0 | 123 | 5 | 137 |
-| Pass 2 | 5 | 2 | 126 | 0 | 133 |
+### Same ground as one `dbt build` (re-checked 2026-12-13 with `dbt ls`, after the selection fix)
+| Selection | Models | Snapshots | Data tests | Unit tests | Executed total | Also listed by `dbt ls` (not executed) |
+|---|---|---|---|---|---|---|
+| Whole project | 14 | 2 | 249 | 5 | 270 | 5 sources + 1 exposure = 276 listed |
+| Pass 1 | 9 | 0 | 121 | 5 | 135 | 5 sources |
+| Pass 2 | 5 | 2 | 128 | 0 | 135 | 1 exposure |
 
-Nodes in both passes: 0. Nodes in neither: 0. My first selection (`staging intermediate`, then `marts snapshots`) was wrong:
-18 snapshot tests and both snapshots were in neither pass, and 2 mart-reconciliation tests (which depend on staging and a mart) were
-in both. Path selectors fixed it. The real run executed 270 nodes, none twice (the script also counts this itself).
+Nodes in both passes: 0. Nodes in neither: 0. `dbt ls` shows 276 nodes and the script executes 270: the difference is exactly the 5 sources and the
+1 exposure (checked as a set, by node type). The script ignores both types.
+
+History of the selection, so the reason for each rule is not lost:
+1. My first selection (`staging intermediate`, then `marts snapshots`) was wrong: 18 snapshot tests and both snapshots were in neither pass, and 2
+   mart-reconciliation tests were in both. Path selectors fixed it (part A, no data changed).
+2. **Found in the batch 2 run (part B):** with plain path selectors, two tests that read a mart AND a staging or intermediate table
+   (`assert_marts_row_counts_match_staging`, `assert_fct_orders_repeat_months_match_int_order_metrics`) landed in pass 1 (137 + 133 nodes). On a real refresh
+   they compared the NEW staging data with the OLD marts and failed (3 and 513 rows), although nothing was wrong with the data. Part A could not show it
+   because no data had changed. Fix: `--indirect-selection cautious` selects a test only when ALL its parents are selected, so these two tests moved to pass 2
+   (after the marts are rebuilt). They are the only two nodes that changed side. Pass 1 is now 135 nodes and pass 2 is 135 nodes.
+3. Guard: `scripts/tests/test_run_pipeline.py` fails if any test that reads a mart or snapshot is selected in pass 1, and if pass 1 + pass 2 differ from the whole
+   project (needs dbt and a parsed project, skipped otherwise). An offline test of the detector uses a small fake manifest, so the detector itself is proven able to fail.
 
 ### "Publish the marts only after the tests pass"
 `dbt build` builds a model, then runs its tests. If a model or a test fails, everything downstream is SKIPPED, so a bad staging
@@ -117,9 +135,92 @@ machinery than this project needs and is not built.
   Streamlit queries), so the cost of the Task alone cannot be read from them. The authoritative figures are the ACCOUNT_USAGE queries
   (`snowflake/15_monitoring.sql` section D), run by the owner as ACCOUNTADMIN. Results to be added here once pasted back.
 - A full pipeline run is about 2.5 minutes of dbt work (pass 1 about 70 s, pass 2 about 60 s) plus warehouse resume.
+### Scheduled-run evidence (2026-12-13, batch 2 load; times in the account time zone, -08:00)
+Proof that the batch 2 files were loaded by a genuinely scheduled Task run (Phase 11 part B, requirement 7.1 and 7.4):
+
+| Step | Time | Result |
+|---|---|---|
+| Earlier manual `EXECUTE TASK` (part A) | 02:20:14 | SUCCEEDED in 3 s, `SCHEDULED_FROM = EXECUTE TASK`, no new files |
+| Five batch 2 CSVs uploaded (no overwrite) | about 03:08 to 03:11 | stage sizes and MD5 equal the local files |
+| `ALTER TASK ... SET SCHEDULE = '2 MINUTE'` while suspended, then `RESUME` | 03:12:27 | task started |
+| **Scheduled run** | 03:14:27 | **SUCCEEDED in about 9 s (03:14:36), `SCHEDULED_FROM = SCHEDULE`**; AUDIT_LOG 5 x LOADED (115 / 30 / 1010 / 2376 / 1 rows, 0 rejected) |
+| `SUSPEND` | 03:15:22 | before the next tick (03:16:27), so exactly one scheduled run fired |
+| Schedule restored | right after | `USING CRON 30 6 * * * Asia/Kolkata`; `SHOW TASKS` says suspended |
+
+- The value in the history is `SCHEDULE` for a run by the schedule and `EXECUTE TASK` for a manual run (read from the history, not assumed).
+- This was a real schedule trigger, but with a 2-minute test interval, not the 06:30 India cron. The Task is suspended with its original schedule; the daily schedule is NOT running.
+- The Task only loads. dbt ran afterwards from the command line (`docs/batch2_simulation_evidence.md`). One extra NO_NEW_FILES audit row per later script run is expected.
+
+### Monitoring baseline (recorded 2026-12-13, before batch 2; times in the account time zone, UTC-08:00)
+Figures read by the project owner in Snowsight (Cost Management and ACCOUNT_USAGE), before Phase 11 part B changed anything.
+
+| Day | Container services (compute pool) | Warehouse (all warehouses) | WH_RETAIL360 alone |
+|---|---|---|---|
+| Dec 10 | - | 0.062 | 0.060 |
+| Dec 12 | 1.875 | 1.277 | 1.110 |
+| Dec 13 (partial day) | 0.286 | 0.594 | 0.499 |
+
+- Total so far: about 4.1 credits, about $13.4 in Cost Management.
+- Task history: `TSK_LOAD_RAW_DAILY` SUCCEEDED in 3 seconds (the manual run of part A).
+- `SHOW COMPUTE POOLS`: `SYSTEM_COMPUTE_POOL_CPU` was ACTIVE with 1 service, resumed on Dec 12 at 06:56, auto-suspend 300 s. The dashboard
+  service keeps the pool running, so it ran continuously and is more than half of the credits so far.
+- **Finding:** the container runtime's compute pool costs more than the warehouse unless the app is stopped when idle. The app was stopped on
+  Dec 13 and will be started again only at the end of Phase 11 part B.
+- Requirements 7.8-7.10: baseline recorded here, final numbers in the next block.
+
+### Monitoring, final numbers (read by the project owner as ACCOUNTADMIN after batch 2, 2026-12-13; account time zone -08:00)
+Source: `SNOWFLAKE.ACCOUNT_USAGE` queries D1-D4 of `snowflake/15_monitoring.sql`, plus `SHOW COMPUTE POOLS`. Numbers are credits and are as pasted by the owner.
+
+**D1, WH_RETAIL360 alone, per day**
+
+| Day | Credits | Of which compute | Baseline before part B |
+|---|---|---|---|
+| Dec 10 | 0.060 | 0.058 | |
+| Dec 12 | 1.110 | 1.085 | |
+| Dec 13 | 1.034 | 1.005 | 0.499 |
+
+**D2, all metered services, per day**
+
+| Day | Service | Credits |
+|---|---|---|
+| Dec 10 | Warehouse metering | 0.062 |
+| Dec 10 | Snowsight AI | 0.018 |
+| Dec 12 | Container services (compute pool) | 1.875 |
+| Dec 12 | Warehouse metering | 1.277 |
+| Dec 13 | Warehouse metering | 1.129 |
+| Dec 13 | Container services (compute pool) | 0.867 |
+| Dec 13 | Query acceleration | 0.001 |
+
+Total over the project so far: about **5.2 credits** (0.062 + 0.018 + 1.875 + 1.277 + 1.129 + 0.867 + 0.001 = 5.229). At the baseline the total was about 4.1.
+
+**D3, compute pool at the time of the check:** `SYSTEM_COMPUTE_POOL_CPU` ACTIVE, 1 service, 1 active node, auto-suspend 300 s, `resumed_on` still Dec 12 06:56, so it never
+suspended and ran continuously, about 0.11 credit per hour. The owner then suspended it by hand (`ALTER COMPUTE POOL ... SUSPEND`; auto-resume is on). I did not run that command.
+
+**D4, task history (re-run by the owner with `SCHEDULED_FROM`, from `ACCOUNT_USAGE.TASK_HISTORY`):**
+
+| Run | Seconds | State | SCHEDULED_FROM (ACCOUNT_USAGE) | SCHEDULED_FROM (INFORMATION_SCHEMA, read by me as ROLE_ENGINEER) | Error |
+|---|---|---|---|---|---|
+| 02:20:14 | 3 | SUCCEEDED | `EXECUTE_TASK` | `EXECUTE TASK` | none |
+| 03:14:27 | 9 | SUCCEEDED | `SCHEDULE` | `SCHEDULE` | none |
+
+**Spelling differs between the two sources:** ACCOUNT_USAGE writes the manual value with an underscore (`EXECUTE_TASK`), INFORMATION_SCHEMA with a space (`EXECUTE TASK`).
+Any filter on this column must allow for both. The scheduled value is `SCHEDULE` in both. The two sources agree on the runs, states, durations and the absence of errors.
+Query history as ROLE_ENGINEER (4 hours around the load): the five COPY statements took 0.5 to 0.7 s each, the scheduled `CALL` 7.8 s, and about 1,900 dbt statements in the hours 02:00 and 03:00 had none failed.
+
+**Part B compared with the baseline** (Dec 13, owner's figures, derived by subtraction, so "same hours" is approximate):
+
+| | Baseline (before part B) | Final | Part B added |
+|---|---|---|---|
+| WH_RETAIL360 | 0.499 | 1.034 | about **0.54** (load, two dbt passes, proofs, idempotency run, test runs) |
+| Container services (compute pool) | 0.286 | 0.867 | about **0.58** |
+
+The compute pool used **more credits than all of part B's warehouse work**, although the app was not being used. The task itself is cheap (a 9 s scheduled run on a
+warehouse that bills a minimum of 60 s on resume). The dashboard's compute pool is the main cost of this project. See the runbook rule at the top of this file.
+
 - Keep the Task SUSPENDED unless you need it. A suspended Task uses no credits.
-- The Streamlit app runs on a compute pool, which can cost more than the warehouse. Stop the app when idle: in Snowsight open the app and
-  switch the Active control off (see `docs/dashboard.md`).
+- The Streamlit app runs on a compute pool, which can cost more than the warehouse (measured: about 0.11 credit per hour while it stays ACTIVE, and in part B
+  more than all the warehouse work). Stopping the app is NOT enough: **run `SHOW COMPUTE POOLS` after every session and suspend
+  `SYSTEM_COMPUTE_POOL_CPU` if it is still ACTIVE** (runbook rule at the top of this file; see also `docs/dashboard.md`).
 
 ## 6. Running unattended later (described, not set up)
 Windows Task Scheduler could run the venv python on `scripts\run_pipeline.py` (start in the repo folder) a little after the Snowflake Task

@@ -37,6 +37,33 @@ LOAD_SQL = "CALL RETAIL360.RAW.SP_LOAD_RAW_FILES()"
 # Pass 1 = these paths. Pass 2 = everything except these paths. Path selectors (not graph selectors)
 # so that the two passes together equal one full build: no node missing, none run twice.
 PASS1_PATHS = ["path:models/staging", "path:models/intermediate"]
+# "cautious" selects a test only when ALL its parents are selected. Without it a test that reads a mart AND a
+# staging table (e.g. a row-count reconciliation) is pulled into pass 1 and runs against the OLD marts, so a real
+# refresh makes it fail for the wrong reason. With it, such a test waits for pass 2 (after the marts are rebuilt).
+INDIRECT = ["--indirect-selection", "cautious"]
+MART_LAYERS = {"marts", "snapshots"}
+
+
+def tests_reading_marts(manifest, test_ids):
+    """Return the ids from test_ids whose direct dependencies include a model under models/marts or a snapshot.
+    manifest is dbt's parsed manifest.json (a dict). Used by the unit tests to prove pass 1 holds no such test."""
+    nodes = manifest.get("nodes", {})
+    tests = {**nodes, **manifest.get("unit_tests", {})}
+    found = []
+    for tid in test_ids:
+        t = tests.get(tid)
+        if t is None:
+            continue
+        for dep in t.get("depends_on", {}).get("nodes", []):
+            d = nodes.get(dep)
+            if not d:
+                continue
+            first = str(d.get("original_file_path", "")).replace("\\", "/").split("/")
+            in_marts = len(first) > 1 and first[0] == "models" and first[1] == "marts"
+            if d.get("resource_type") == "snapshot" or in_marts:
+                found.append(tid)
+                break
+    return found
 
 EXIT_OK, EXIT_DBT, EXIT_LOAD, EXIT_TOOL, EXIT_USAGE = 0, 1, 2, 3, 4
 
@@ -292,8 +319,8 @@ def _run(args, log):
     elif args.single_pass:
         passes = [("single pass", [])]
     else:
-        passes = [("pass 1: staging + intermediate", ["--select"] + PASS1_PATHS),
-                  ("pass 2: marts, snapshots, custom tests", ["--exclude"] + PASS1_PATHS)]
+        passes = [("pass 1: staging + intermediate", ["--select"] + PASS1_PATHS + INDIRECT),
+                  ("pass 2: marts, snapshots, tests that read marts", ["--exclude"] + PASS1_PATHS + INDIRECT)]
 
     final = EXIT_OK
     seen = {}

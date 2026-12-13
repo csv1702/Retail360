@@ -106,12 +106,15 @@ One phase at a time; wait for approval between phases.
 - [x] Proofs: Task run, 3 pipeline runs, fingerprints unchanged, failure fixture, node coverage 270 = 137 + 133 [7.2, 7.3]
 - [x] docs/automation.md, snowflake/15_monitoring.sql [7.8-7.10 partly]
 - [ ] **[YOU]** Run the ACCOUNT_USAGE queries (15_monitoring.sql section D) and paste results [7.8, 7.10]
-### Part B - batch 2
-- [ ] Load batch 2 (new orders/items, price and loyalty changes) [7.4, 7.5]
-- [ ] Refresh pipeline [7.6]
-- [ ] Show snapshots captured the changes [7.7]
-- [ ] Check task history and query history [7.8, 7.9]
-- [ ] **[YOU]** Read warehouse credits used in Snowsight (Admin - Cost Management) if the role lacks access; note result [7.10]
+### Part B - batch 2 (done 2026-12-13)
+- [x] Load batch 2 (new orders/items, price and loyalty changes) by a genuinely scheduled Task run [7.4, 7.5] (docs/batch2_simulation_evidence.md 2.1)
+- [x] Refresh pipeline: pass 1 and pass 2 run separately, then a full idempotency run, 270 nodes, exit 0 [7.6]
+- [x] Show snapshots captured the changes: counts, version chain, reconciliation 0 mismatches, post-batch-2 backups [7.7] (snowflake/16)
+- [x] Fix pass selection (`--indirect-selection cautious`) after 2 cross-layer tests failed in pass 1; unit tests and node coverage proof (135 + 135 = 270)
+- [x] Task history (SCHEDULED_FROM) and query history read as ROLE_ENGINEER [7.8, 7.9]
+- [x] **[YOU]** ACCOUNT_USAGE results (D1-D4) pasted 2026-12-13 and recorded in docs/automation.md; 7.8-7.10 ticked. D4 re-run with SCHEDULED_FROM done: 03:14:27 SCHEDULE, 02:20:14 EXECUTE_TASK (underscore in ACCOUNT_USAGE, space in INFORMATION_SCHEMA)
+- [x] Runbook rule added: run SHOW COMPUTE POOLS after every dashboard session and suspend SYSTEM_COMPUTE_POOL_CPU if ACTIVE (stopping the app did not suspend it; docs/automation.md, docs/dashboard.md)
+- [ ] **[YOU]** Start the dashboard app, press Refresh data and compare with docs/batch2_simulation_evidence.md 2.4; stop the app afterwards
 
 ## Phase 12 - Final documentation
 - [ ] ERD finalized [8.5]

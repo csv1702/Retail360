@@ -126,6 +126,83 @@ class Usage(unittest.TestCase):
     def test_pass_selectors_are_complementary(self):
         # pass 1 selects the paths; pass 2 excludes the same list
         self.assertEqual(rp.PASS1_PATHS, ["path:models/staging", "path:models/intermediate"])
+        self.assertEqual(rp.INDIRECT, ["--indirect-selection", "cautious"])
+
+
+def _fake_manifest():
+    """Tiny manifest: two staging/intermediate models, one mart, one snapshot and five tests."""
+    def model(path):
+        return {"resource_type": "model", "original_file_path": path, "depends_on": {"nodes": []}}
+    def test(*deps):
+        return {"resource_type": "test", "original_file_path": "tests/x.sql", "depends_on": {"nodes": list(deps)}}
+    return {"nodes": {
+        "model.p.stg_a": model("models/staging/stg_a.sql"),
+        "model.p.int_a": model("models/intermediate/int_a.sql"),
+        "model.p.fct_a": model("models/marts/fct_a.sql"),
+        "snapshot.p.snap_a": {"resource_type": "snapshot", "original_file_path": "snapshots/_s.yml", "depends_on": {"nodes": []}},
+        "test.p.only_stg": test("model.p.stg_a"),
+        "test.p.stg_and_int": test("model.p.stg_a", "model.p.int_a"),
+        "test.p.reads_mart": test("model.p.stg_a", "model.p.fct_a"),
+        "test.p.reads_snapshot": test("model.p.int_a", "snapshot.p.snap_a"),
+        "test.p.mart_only": test("model.p.fct_a"),
+    }, "unit_tests": {"unit_test.p.u": {"resource_type": "unit_test", "depends_on": {"nodes": ["model.p.stg_a"]}}}}
+
+
+class MartReadingTests(unittest.TestCase):
+    """Offline: the detector itself must be able to fail, so it is checked on a fake manifest."""
+
+    def test_detects_tests_that_read_a_mart_or_snapshot(self):
+        m = _fake_manifest()
+        ids = ["test.p.only_stg", "test.p.stg_and_int", "test.p.reads_mart", "test.p.reads_snapshot",
+               "test.p.mart_only", "unit_test.p.u"]
+        self.assertEqual(rp.tests_reading_marts(m, ids), ["test.p.reads_mart", "test.p.reads_snapshot", "test.p.mart_only"])
+
+    def test_clean_pass_1_list_gives_nothing(self):
+        self.assertEqual(rp.tests_reading_marts(_fake_manifest(), ["test.p.only_stg", "test.p.stg_and_int", "unit_test.p.u"]), [])
+
+    def test_unknown_ids_are_ignored(self):
+        self.assertEqual(rp.tests_reading_marts(_fake_manifest(), ["test.p.not_in_manifest"]), [])
+
+
+def _dbt_ls(*args):
+    """Run `dbt ls` in the project; return the set of unique_ids, or None if dbt or the project cannot be used."""
+    import json
+    import subprocess
+    dbt = rp.find_dbt()
+    if not dbt or not (rp.DBT_DIR / "target" / "manifest.json").exists():
+        return None
+    p = subprocess.run([dbt, "ls", "--project-dir", str(rp.DBT_DIR), "--output", "json", "--output-keys", "unique_id", *args],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(rp.REPO))
+    if p.returncode != 0:
+        return None
+    return {json.loads(ln)["unique_id"] for ln in p.stdout.splitlines() if ln.strip().startswith("{")}
+
+
+class RealProjectSelection(unittest.TestCase):
+    """Needs dbt and a parsed project (target/manifest.json); skipped otherwise. Reads no Snowflake data."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.all = _dbt_ls()
+        if cls.all is None:
+            return
+        cls.p1 = _dbt_ls("--select", *rp.PASS1_PATHS, *rp.INDIRECT)
+        cls.p2 = _dbt_ls("--exclude", *rp.PASS1_PATHS, *rp.INDIRECT)
+
+    def setUp(self):
+        if self.all is None or self.p1 is None or self.p2 is None:
+            self.skipTest("dbt or the parsed project is not available")
+
+    def test_no_test_reading_a_mart_or_snapshot_is_in_pass_1(self):
+        import json
+        manifest = json.loads((rp.DBT_DIR / "target" / "manifest.json").read_text(encoding="utf-8"))
+        bad = rp.tests_reading_marts(manifest, sorted(self.p1))
+        self.assertEqual(bad, [], "tests in pass 1 that read a mart or snapshot: %s" % bad)
+
+    def test_pass_1_and_pass_2_cover_the_project_exactly(self):
+        self.assertEqual(self.p1 & self.p2, set(), "nodes in BOTH passes")
+        self.assertEqual(self.all - (self.p1 | self.p2), set(), "nodes in NEITHER pass")
+        self.assertEqual((self.p1 | self.p2) - self.all, set())
 
 
 if __name__ == "__main__":
