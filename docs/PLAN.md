@@ -98,10 +98,15 @@ One phase at a time; wait for approval between phases.
   - Repeat purchase: per month from `fct_orders.is_repeat_order`; overall rate from `dim_customers.order_count` (>= 2 / >= 1).
 
 ## Phase 11 - Automation and batch-2 simulation
-- [ ] TSK_ daily task calling the load procedure [4.12, 7.1]
-- [ ] **[YOU]** Resume the task / confirm task privileges in Snowsight if needed [7.1]
-- [ ] `dbt build` from the command line after each load (models, tests, snapshots) [7.2]
-- [ ] Review test results and failures before publishing marts [7.3]
+### Part A - automation (done 2026-12-13, no batch 2, no data changed)
+- [x] TSK_LOAD_RAW_DAILY created SUSPENDED, run manually once [4.12, 7.1] (snowflake/14)
+- [x] **[YOU]** GRANT EXECUTE TASK ON ACCOUNT run by the user [7.1]
+- [ ] **[YOU]** Decide whether to RESUME the daily schedule (left suspended) [7.1]
+- [x] scripts/run_pipeline.py: load, two-pass dbt build, summary, exit codes, redacted log [7.2, 7.3]
+- [x] Proofs: Task run, 3 pipeline runs, fingerprints unchanged, failure fixture, node coverage 270 = 137 + 133 [7.2, 7.3]
+- [x] docs/automation.md, snowflake/15_monitoring.sql [7.8-7.10 partly]
+- [ ] **[YOU]** Run the ACCOUNT_USAGE queries (15_monitoring.sql section D) and paste results [7.8, 7.10]
+### Part B - batch 2
 - [ ] Load batch 2 (new orders/items, price and loyalty changes) [7.4, 7.5]
 - [ ] Refresh pipeline [7.6]
 - [ ] Show snapshots captured the changes [7.7]

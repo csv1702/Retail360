@@ -14,6 +14,7 @@
 - Phase 7 and 8 complete (2026-12-12, built together): dbt_retail360/models/marts/ (5 models + _marts.yml), snapshots/_snapshots.yml (snap_customers, snap_products), 4 reconciliation tests and 2 integrity tests in tests/. `dbt build --select marts` = 5 models + 110 data tests, 115/115 pass; both snapshots built (first run = baseline). Rows 2000 / 200 / 8 / 25000 / 59771; snapshots 2000 and 200, all current. Second `dbt snapshot` = 0 new rows, same HASH_AGG fingerprint. ROLE_ANALYST reads all 7 tables, is denied RAW, STAGING, INTERMEDIATE, DELETE and CREATE TABLE. Ticked 5.7, 5.8, 5.19-5.25 (checklist now 72 of 115); 5.26-5.29, 4.22, 6.2 carry notes
 - Phase 9 complete (2026-12-12, except dropping the scratch schemas, awaiting user OK): 7 custom tests in dbt_retail360/tests/business_rules (5, severity error) and tests/data_health (2, warn), descriptions in tests/_custom_tests.yml; each proven to fail on a broken zero-copy clone and return 0 rows on real data (docs/phase9_test_evidence.md); 0 missing descriptions; models/overview.md and models/exposures.yml (planned dashboard); docs/testing.md; docs/dbt_docs_static.html (3.6 MB); whole-project `dbt test` 254/254 pass; snapshot backups SNAP_CUSTOMERS_BASELINE_BACKUP (2000) and SNAP_PRODUCTS_BASELINE_BACKUP (200) in INTERMEDIATE, fingerprints match. Ticked 5.26-5.32 (checklist now 79 of 115)
 - Phase 10 built and deployed (2026-12-12; in-app review by the user pending): streamlit_app/ (snowflake.yml, pyproject.toml, .streamlit/config.toml, streamlit_app.py, app_pages/ x4, common/ x5, tests/run_queries.py), docs/dashboard.md, exposures.yml now BUILT, docs/dbt_docs_static.html refreshed. App RETAIL360.MARTS.RETAIL360_DASHBOARD, owner ROLE_ENGINEER, container runtime on SYSTEM_COMPUTE_POOL_CPU, query warehouse WH_RETAIL360. tests/run_queries.py: 65/65 MATCH, static checks PASS. One grant run: USAGE on the app to ROLE_ANALYST (verified with SHOW GRANTS). Ticked 6.1-6.10, 8.4 (6.11 out of scope)
+- Phase 11 part A complete (2026-12-13; no batch 2, no data changed): snowflake/14_task_load_raw_daily.sql (TSK_LOAD_RAW_DAILY, RAW schema, WH_RETAIL360, 06:30 Asia/Kolkata, no overlap, 10 min timeout, suspend after 3 failures; SUSPENDED), snowflake/15_monitoring.sql, scripts/run_pipeline.py, scripts/tests/ (17 unit tests, failure fixture), docs/automation.md. User ran GRANT EXECUTE TASK ON ACCOUNT. Task run manually: SUCCEEDED in 3 s, one NO_NEW_FILES row. Pipeline run 3 times: 270 nodes all pass (137 + 133), 0 run twice; RAW counts, snapshot rows (2000/200) and fingerprints (1834249477094937886 / -3754103602830875820) unchanged and equal to the backup clones. Ticked 4.12, 7.1, 7.2, 7.3; 7.8-7.10 stay open
 - Python virtual environment `.venv` with dbt-core, dbt-snowflake, pandas, numpy, faker, streamlit
 - docs/requirements.md created (verbatim copy of capstone assignment)
 - docs/REQUIREMENTS_CHECKLIST.md created (115 items)
@@ -155,10 +156,21 @@ staging 48 generic + 7 singular + 1 unit; intermediate 58 + 1 + 4; marts 106 + 4
 - Stop/start: the Active dropdown in Snowsight (user-described, untested by me) stops the app; keep it stopped when not in use because of the compute pool cost (documented in docs/dashboard.md)
 - Local checks cannot render the pages (snowflake-snowpark-python is not installed in .venv); pages are compile-checked and their queries verified, the rendering check is the user's Snowsight checklist
 
+## Phase 11 part A decisions
+- 2026-12-13: Task schedule 06:30 Asia/Kolkata, timeout 10 min, suspend after 3 failures, no overlap (user approved). The Task is left SUSPENDED
+- A file error does not fail the Task (the procedure catches it and writes FAILED to AUDIT_LOG), so the 3-failure rule only reacts to a crash; the pipeline script checks the procedure result and stops on failed files
+- Two-pass dbt build is the default (user approved). Pass 1 `--select path:models/staging path:models/intermediate`, pass 2 `--exclude` the same paths. **Selection bug found and fixed by the node comparison the user asked for:** my first selection (`staging intermediate` then `marts snapshots`) left 20 nodes in neither pass (2 snapshots + 18 snapshot tests) and ran 2 tests twice. With path selectors: whole project 270 = 137 + 133, 0 in both, 0 in neither
+- The script ignores exposures and dbt NO-OP/REUSED statuses (the first run wrongly flagged the dashboard exposure as an error; fixed, unit tested). Exit codes 0/1/2/3/4; `--full-refresh` is refused with exit 4
+- Redaction of hosts and URLs is in the logger, so console and log are covered; unit tested. The only `snowflakecomputing` text in the repo is the regex and fake hosts in the tests
+- Weak spot kept as is: a failing test on a mart that is already built. The banner and exit code 1 warn; a scratch-schema swap was not built
+- INFORMATION_SCHEMA.QUERY_HISTORY refuses windows over 7 days (used 6); the monitoring query excludes itself and RUNNING statements (it first showed a negative time for itself)
+- Each Task or pipeline run writes one NO_NEW_FILES row to the real AUDIT_LOG (now 10 rows: 5 LOADED_MANUAL + 5 NO_NEW_FILES: Phase 4 smoke run, Task run, 3 pipeline runs)
+
 ## Next
 - Drop scratch schemas SCRATCH_P9 and SCRATCH_P9T (needs user OK); user runs `dbt docs serve` and screenshots the lineage graph
 - **User:** finish the Snowsight checklist for the dashboard (Customer 360 loads; pages 2-4, filters, Refresh data and the ROLE_ANALYST view remain), then stop the app when not in use; check compute pool cost in Cost Management; after batch 2 (Phase 11) press Refresh data
-- Phase 11: automation and batch 2 - awaiting user go-ahead
+- **User:** decide whether to RESUME TSK_LOAD_RAW_DAILY; run the ACCOUNT_USAGE queries (snowflake/15_monitoring.sql section D) and paste the results
+- Phase 11 part B: load batch 2 and prove the snapshots - awaiting user go-ahead
 - **User:** check snowflake/01_roles_wh_db.sql against what you ran by hand; optionally look at the stage and RAW tables in Snowsight
 - The Task (4.12) that calls SP_LOAD_RAW_FILES is Phase 11
 

@@ -93,8 +93,8 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
   - Where implemented: snowflake/02_file_formats_stage.sql (STG_RETAIL360)
 - [x] 4.11 Naming: SP_ for stored procedures
   - Where implemented: snowflake/07_sp_load_raw_files.sql (RETAIL360.RAW.SP_LOAD_RAW_FILES)
-- [ ] 4.12 Naming: TSK_ for tasks
-  - Where implemented:
+- [x] 4.12 Naming: TSK_ for tasks
+  - Where implemented: snowflake/14_task_load_raw_daily.sql (TSK_LOAD_RAW_DAILY)
 - [x] 4.13 Naming: AUDIT_LOG for the audit table
   - Where implemented: snowflake/06_audit_log.sql (RETAIL360.RAW.AUDIT_LOG)
 - [x] 4.14 Create the file formats
@@ -216,12 +216,12 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 
 ## 7. Automation
 
-- [ ] 7.1 Schedule the data refresh in Snowflake using Tasks (e.g. a daily task that calls the load stored procedure to bring newly arrived files into RAW)
-  - Where implemented:
-- [ ] 7.2 After each load, run dbt build from the command line (models, tests and snapshots together)
-  - Where implemented:
-- [ ] 7.3 Review the test results and any failed tests before publishing the marts
-  - Where implemented:
+- [x] 7.1 Schedule the data refresh in Snowflake using Tasks (e.g. a daily task that calls the load stored procedure to bring newly arrived files into RAW)
+  - Where implemented: snowflake/14_task_load_raw_daily.sql, docs/automation.md section 1. Task created, run manually once (SUCCEEDED, NO_NEW_FILES). NOTE: it is SUSPENDED; the daily schedule (06:30 IST) is not resumed until the owner decides
+- [x] 7.2 After each load, run dbt build from the command line (models, tests and snapshots together)
+  - Where implemented: scripts/run_pipeline.py (two dbt build passes = 270 nodes, same set as one full build), docs/automation.md section 2. Run 3 times on current data, all green, snapshots unchanged
+- [x] 7.3 Review the test results and any failed tests before publishing the marts
+  - Where implemented: scripts/run_pipeline.py (summary table, failed/skipped list, exit codes, pass 2 only after a clean pass 1), scripts/tests/ (failure-path proof), docs/automation.md section 2-3. Known weak spot (mart-level test failing after the mart is built) documented
 - [ ] 7.4 Simulate an update: load a second batch containing new orders and order items
   - Where implemented: Batch 2 file produced: data/batch2/orders.csv + order_items.csv (1,000 orders, Jan 2026). Loading and refresh happen in Phase 11. Not ticked yet
 - [ ] 7.5 Second batch also includes a few price and loyalty-score changes
@@ -231,11 +231,11 @@ Derived from `requirements.md` (source of truth). Fill in "Where implemented:" a
 - [ ] 7.7 Show that the snapshots captured the changes
   - Where implemented:
 - [ ] 7.8 Monitor the pipeline: check task history
-  - Where implemented:
+  - Where implemented: snowflake/15_monitoring.sql sections A and D (INFORMATION_SCHEMA.TASK_HISTORY run: 1 run SUCCEEDED). Left open until the owner pastes the ACCOUNT_USAGE results
 - [ ] 7.9 Monitor the pipeline: check query history
-  - Where implemented:
+  - Where implemented: snowflake/15_monitoring.sql section B (run for ROLE_ENGINEER). Left open until the findings are written up in docs/automation.md after Part B
 - [ ] 7.10 Note the warehouse credits used
-  - Where implemented:
+  - Where implemented: snowflake/15_monitoring.sql sections C and D. Open: needs the owner's ACCOUNT_USAGE results
 
 ## 8. Project Deliverables
 
