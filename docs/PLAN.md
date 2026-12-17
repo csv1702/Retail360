@@ -27,7 +27,7 @@ One phase at a time; wait for approval between phases.
 - [x] 01_roles_wh_db.sql: record of roles, warehouse, database, schemas, grants (not executed; documents the manual setup) [4.2-4.8, 4.20-4.22, 8.2]
 - [x] 02_file_formats_stage.sql: FF_CSV_RAW and internal stage STG_RETAIL360 with directory table [4.9, 4.10, 4.14, 4.15]
 - [x] 03_raw_tables.sql: 5 RAW tables, all VARCHAR plus _source_file, _loaded_at (IF NOT EXISTS) [4.3]
-- [ ] **[YOU]** Check 01_roles_wh_db.sql against what you ran by hand; optionally review the stage and tables in Snowsight [4.1]
+- [x] **[YOU]** 01_roles_wh_db.sql compared with what was run by hand: fine (owner's statement, Phase 12) [4.1]
 - [x] Upload batch 1 CSVs to the stage (`snow stage copy`, one command per file) [3.7]
 - [x] 04_load_batch1.sql: COPY INTO the 5 RAW tables with _source_file and _loaded_at [4.16]
 - [x] 05_verify_raw_load.sql: row counts vs CSV (PASS/FAIL), shape guard, defect counts vs manifest, COPY_HISTORY, credits
@@ -68,7 +68,7 @@ One phase at a time; wait for approval between phases.
 - [x] snap_customers: city, email, loyalty score [5.24] (baseline 2000 rows)
 - [x] snap_products: price and category [5.25] (baseline 200 rows)
 - [x] snap_ prefix [5.8]; snapshots in MARTS, permanent tables (transient: false verified)
-- [ ] Showing the snapshots capture batch 2 changes is Phase 11 [7.7]. The baseline exists, so load batch 2 into RAW only AFTER this point
+- [x] Showing the snapshots capture batch 2 changes was done in Phase 11 [7.7] (docs/batch2_simulation_evidence.md 2.3)
 
 ## Phase 9 - dbt tests and docs (done 2026-12-12, scratch cleanup pending the user's OK)
 - [x] unique, not_null, relationships, accepted_values on key columns, all layers reviewed [5.26-5.29] (docs/testing.md)
@@ -78,7 +78,7 @@ One phase at a time; wait for approval between phases.
 - [x] `dbt docs generate` and `--static` saved as docs/dbt_docs_static.html [5.32]
 - [x] Whole-project `dbt test`: 254/254 pass (docs/testing.md)
 - [x] Snapshot baseline backups in INTERMEDIATE, fingerprints match Phase 7-8 (snowflake/13_snapshot_backup.sql, docs/snowflake_notes.md section 5)
-- [ ] **[YOU]** OK to drop scratch schemas SCRATCH_P9 and SCRATCH_P9T; run `dbt docs serve` and screenshot the lineage graph
+- [x] Scratch schemas SCRATCH_P9 and SCRATCH_P9T dropped on 2026-12-12 at 06:27 after the user's approval at the end of Phase 9 (per query history; verified gone 2026-12-13); lineage graph screenshot saved as docs/lineage_graph.png
 
 ## Phase 10 - Streamlit in Snowflake (built and deployed 2026-12-12; the in-app review in Snowsight is [YOU])
 - [x] App reading from MARTS [6.1, 6.2]
@@ -88,7 +88,7 @@ One phase at a time; wait for approval between phases.
 - [x] Page: Promotion impact [6.6], including a visible note that seasonal/festive peaks can raise daily averages outside promotion dates (decision D7)
 - [x] Filters: date range, category, loyalty tier, promotion [6.7-6.10]
 - [x] CLI deploy works (ends with a cosmetic host-format error, see docs/dashboard.md); grant USAGE to ROLE_ANALYST run. Runtime is the CONTAINER runtime (system compute pool, Streamlit 1.66.1), not the warehouse runtime planned; installs from pyproject.toml; cost to be checked in Cost Management. Lesson: never deploy with --prune unless every needed file is in the artifacts list
-- [ ] **[YOU]** Run the Snowsight checklist (all four pages, each filter, Refresh data, notes) as ROLE_ENGINEER and ROLE_ANALYST [6.1, 8.4]. Done so far (2026-12-13): app loads as ROLE_ENGINEER, Customer 360 header, notes and top customer confirmed. Stop the app when not in use (compute pool cost)
+- [x] **[YOU]** Snowsight checklist (all four pages, filters, Refresh data, notes) passed after batch 1 (owner's statement, Phase 12); after the batch 2 refresh the dashboard matched everything and loaded for ROLE_ANALYST (owner's statement, 2026-12-14) [6.1, 8.4]
 - [ ] Optional: Power BI second view [6.11] (only if user wants it)
 - Notes for this phase (from the Phase 7-8 design, approved 2026-12-12; details in docs/data_model.md 3.5):
   - Promotion impact page: show the D7 seasonality note; say that uplift is computed over the WHOLE data range (the date filter only selects which promotions are listed); label numbers built from `promotion_id` / `is_promoted` as item-level (they can differ from uplift, which uses dates and category).
@@ -101,11 +101,11 @@ One phase at a time; wait for approval between phases.
 ### Part A - automation (done 2026-12-13, no batch 2, no data changed)
 - [x] TSK_LOAD_RAW_DAILY created SUSPENDED, run manually once [4.12, 7.1] (snowflake/14)
 - [x] **[YOU]** GRANT EXECUTE TASK ON ACCOUNT run by the user [7.1]
-- [ ] **[YOU]** Decide whether to RESUME the daily schedule (left suspended) [7.1]
+- [x] **[YOU]** Decision: the Task stays SUSPENDED with its original cron (owner, Phase 12) [7.1]
 - [x] scripts/run_pipeline.py: load, two-pass dbt build, summary, exit codes, redacted log [7.2, 7.3]
 - [x] Proofs: Task run, 3 pipeline runs, fingerprints unchanged, failure fixture, node coverage 270 = 137 + 133 [7.2, 7.3]
 - [x] docs/automation.md, snowflake/15_monitoring.sql [7.8-7.10 partly]
-- [ ] **[YOU]** Run the ACCOUNT_USAGE queries (15_monitoring.sql section D) and paste results [7.8, 7.10]
+- [x] **[YOU]** ACCOUNT_USAGE queries run and recorded (see Part B) [7.8, 7.10]
 ### Part B - batch 2 (done 2026-12-13)
 - [x] Load batch 2 (new orders/items, price and loyalty changes) by a genuinely scheduled Task run [7.4, 7.5] (docs/batch2_simulation_evidence.md 2.1)
 - [x] Refresh pipeline: pass 1 and pass 2 run separately, then a full idempotency run, 270 nodes, exit 0 [7.6]
@@ -114,12 +114,17 @@ One phase at a time; wait for approval between phases.
 - [x] Task history (SCHEDULED_FROM) and query history read as ROLE_ENGINEER [7.8, 7.9]
 - [x] **[YOU]** ACCOUNT_USAGE results (D1-D4) pasted 2026-12-13 and recorded in docs/automation.md; 7.8-7.10 ticked. D4 re-run with SCHEDULED_FROM done: 03:14:27 SCHEDULE, 02:20:14 EXECUTE_TASK (underscore in ACCOUNT_USAGE, space in INFORMATION_SCHEMA)
 - [x] Runbook rule added: run SHOW COMPUTE POOLS after every dashboard session and suspend SYSTEM_COMPUTE_POOL_CPU if ACTIVE (stopping the app did not suspend it; docs/automation.md, docs/dashboard.md)
-- [ ] **[YOU]** Start the dashboard app, press Refresh data and compare with docs/batch2_simulation_evidence.md 2.4; stop the app afterwards
+- [x] **[YOU]** Dashboard started, Refresh data pressed and compared with docs/batch2_simulation_evidence.md 2.4: matched everything (owner's statement, 2026-12-14); compute pool suspended afterwards (owner's statement)
 
-## Phase 12 - Final documentation
-- [ ] ERD finalized [8.5]
-- [ ] Project structure doc [8.6]
-- [ ] Data dictionary finalized [8.7]
-- [ ] README [8.8], including the D7 seasonality caveat for promotion uplift
-- [ ] Confirm deliverables: datasets+generator [8.1], Snowflake scripts [8.2], dbt project [8.3], dashboard [8.4]
-- [ ] Final pass: every checklist item ticked with "Where implemented:" filled; requirements 1.1-1.7 (scope and metrics) confirmed against delivered KPIs
+## Phase 12 - Final documentation (done 2026-12-14)
+- [x] ERD: docs/erd.md (3 Mermaid diagrams) and the exported images docs/diagrams/erd_source_entities.png, layer_flow.png, marts_star_schema.png [8.5] (some labels clipped by the exporter, kept as exported)
+- [x] Project structure: docs/project_structure.md, snowflake/README.md [8.6]
+- [x] Data dictionary: scripts/build_data_dictionary.py + docs/data_dictionary.md, --check = 0 problems [8.7]
+- [x] README.md with every number labelled by batch state; batch 2 screenshots as the final results, batch 1 screenshots kept as earlier evidence [8.8]
+- [x] requirements.txt (pinned, validated with pip install --dry-run); README states Python 3.12 and snow 3.35.0
+- [x] docs/requirements_traceability.md with the KPI map; 1.1-1.7, 8.2, 8.3, 8.5-8.8 ticked (114 of 115; only 6.11 optional open)
+- [x] docs/object_inventory.md, docs/lessons_and_viva_notes.md, docs/SUBMISSION.md
+- [x] Read-only checks: fresh clone, secret scan of tree and history, Snowflake state, screenshots reviewed
+- [x] Screenshots: 8 batch1_* kept, 8 batch2_01..08 renamed (no ROLE_ANALYST screenshot exists)
+- [ ] **[YOU]** Before any public push: set a no-reply git email (history not rewritten)
+- Optional, out of scope: Power BI [6.11]; a ROLE_ANALYST screenshot

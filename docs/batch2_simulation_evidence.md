@@ -42,7 +42,7 @@ Source: `data/batch2/*.csv` read-only, `_generator_meta.json`, `_defects_manifes
 - **Intermediate / marts:** as_of_date 2026-01-31; fct_orders 26000; fct_order_items 62123; dim_customers 2000; dim_products 200; dim_promotions 9.
 - **Net revenue:** 7,152,291.73 + 281,097.72 (sum of order_total of the 895 Completed January orders) = **7,433,389.45**.
 - **Tiers:** the 36 crossings are 18 up and 18 down, and my calculation from the files gives tier counts **unchanged at 1194 / 588 / 218**. This is an arithmetic result (flows cancel), not an assumption, but it looks unusual: the real result will be checked against it.
-- **Promotion 9 uplift:** about +89.8% (data_profile_batch2.md, same D7 definition). Unit uplift is also stored.
+- **Promotion 9 uplift:** about +89.8% (the figure in data_profile_batch2.md, which uses a **January-2026-only** baseline; the dbt model uses the whole data range, so it later gave +73.2%, see section 3 row A). Unit uplift is also stored.
 - **30-day window** for the stock flags: 2026-01-02 to 2026-01-31 (as_of_date minus 29 days). LOW_STOCK stays 10 (stock and reorder level did not change); HIGH_DEMAND may move.
 - **Snapshots:** snap_customers 2115 total, 2000 current, 115 closed; snap_products 230 total, 200 current, 30 closed. Every unchanged key (1885 customers, 170 products) keeps exactly 1 version.
   Closed versions equal the number of changed rows because every changed row in batch 2 contains a genuine change (the generator picks defect-free rows).
@@ -108,7 +108,7 @@ Everything in section 1 above is unchanged from before the load. This section re
 | Tiers Bronze / Silver / Gold | 1194 / 588 / 218 | 1194 / 588 / 218 |
 | LOW_STOCK / HIGH_DEMAND | 10 / 10 (HIGH_DEMAND may move) | 10 / 10; lists equal the batch 2 profile |
 | January cancel / return rate | 6.5% / 4.0% | 6.50% / 4.00% (overall also 6.50 / 4.00) |
-| Promotion 9 uplift | about +89.8% | **+73.2%** (see section 3, row A) |
+| Promotion 9 uplift | about +89.8% (profile report, January-only baseline) | **+73.2%** (dbt model and dashboard, whole-range baseline, D7; see section 3, row A) |
 
 Other values: top customer 1297 with 138,863.02; overall AOV (Completed) 319.44; overall repeat rate (2+ / 1+ Completed orders) 86.0%.
 Promotion 9 (Home, 20%): average daily revenue during 2,485.29, outside 1,435.17, 10 days during, 745 outside; unit uplift +131.7%.

@@ -32,6 +32,14 @@ Run from the project root with the project virtual environment.
 - **Repeatable:** `SEED = 360` in `data_generation/config.py`. The same seed gives byte-identical files
   (verified by comparing SHA-256 hashes of all 14 output files across two clean runs). Change the seed to get a
   different but equally valid dataset.
+- **Comparing hashes after a Windows clone:** the generator writes LF line endings. A Windows `git clone` with
+  `core.autocrlf true` converts the committed CSVs to CRLF in the working folder, so their SHA-256 differs from a freshly
+  generated file even though the content is the same (checked 2026-12-13: all 5 batch 1 CSVs and both JSON files were
+  byte-identical to the originals when generated in a fresh clone, and `git diff` showed only the line-ending warning).
+  To compare hashes, clone with `git clone -c core.autocrlf=false <repo>` (or set `git config core.autocrlf false` first),
+  or compare after normalising line endings.
+- **Run the scripts with plain `python`** (not `python -I`): they import `config.py` from their own folder, and isolated
+  mode removes that folder from the import path.
 - **Batch 2 does not read batch 1's CSVs.** It rebuilds batch 1 in memory from the same seed, then creates
   the delta. So batch 2 always matches batch 1 exactly, and it can be regenerated on its own at any time.
 - Every knob (volumes, dates, categories, target rates, promotion windows, defect rate, pass/fail targets) is in

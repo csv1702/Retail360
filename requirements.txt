@@ -1,0 +1,18 @@
+# Retail360 local tooling. Python 3.12. Install into a venv: pip install -r requirements.txt
+# The Snowflake CLI (snow) is NOT here: it is installed separately from this venv.
+
+# dbt (pipeline)
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
+
+# data generation and profiling (data_generation/)
+pandas==3.1.2
+numpy==2.5.5
+Faker==40.69.0
+
+# streamlit_app/tests/run_queries.py (query checks against MARTS)
+snowflake-connector-python==5.3.0
+
+# LOCAL TESTS ONLY. The deployed Streamlit in Snowflake app does not use this line:
+# its packages come from streamlit_app/pyproject.toml.
+streamlit==1.68.0

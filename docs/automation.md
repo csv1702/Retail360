@@ -47,7 +47,7 @@ EXECUTE TASK RETAIL360.RAW.TSK_LOAD_RAW_DAILY;          -- run once now (works w
 ALTER TASK RETAIL360.RAW.TSK_LOAD_RAW_DAILY RESUME;     -- start the daily schedule
 ALTER TASK RETAIL360.RAW.TSK_LOAD_RAW_DAILY SUSPEND;    -- stop it (a suspended Task costs nothing)
 ```
-State on delivery: SUSPENDED. It has been run manually once (SUCCEEDED, no new files). The schedule is not resumed.
+**Current state (SHOW TASKS, read 2026-12-14): SUSPENDED**, schedule `USING CRON 30 6 * * * Asia/Kolkata` (daily 06:30 IST), warehouse WH_RETAIL360, statement `CALL RETAIL360.RAW.SP_LOAD_RAW_FILES()`, last suspended 2026-12-13 03:15:22 (account time zone). What that means for a reader: the daily schedule is defined but NOT running, so no file is loaded automatically; new files on the stage wait until someone calls the procedure, runs `EXECUTE TASK`, or resumes the Task (the owner decided to keep it suspended; a suspended Task uses no credits). It has had two successful runs: one manual (`EXECUTE TASK`, 02:20:14 on 2026-12-13) and one genuinely scheduled run (`SCHEDULED_FROM = SCHEDULE`, 03:14:27 on 2026-12-13, which loaded batch 2; see "Scheduled-run evidence" in section 5).
 
 ## 2. The pipeline script `scripts/run_pipeline.py`
 
@@ -148,7 +148,7 @@ Proof that the batch 2 files were loaded by a genuinely scheduled Task run (Phas
 | Schedule restored | right after | `USING CRON 30 6 * * * Asia/Kolkata`; `SHOW TASKS` says suspended |
 
 - The value in the history is `SCHEDULE` for a run by the schedule and `EXECUTE TASK` for a manual run (read from the history, not assumed).
-- This was a real schedule trigger, but with a 2-minute test interval, not the 06:30 India cron. The Task is suspended with its original schedule; the daily schedule is NOT running.
+- This was a real schedule trigger (`SCHEDULED_FROM = SCHEDULE`), but with a temporary 2-minute test interval, not the 06:30 India cron. The Task is suspended again with its original 06:30 IST cron (SHOW TASKS 2026-12-14); the daily schedule is NOT running.
 - The Task only loads. dbt ran afterwards from the command line (`docs/batch2_simulation_evidence.md`). One extra NO_NEW_FILES audit row per later script run is expected.
 
 ### Monitoring baseline (recorded 2026-12-13, before batch 2; times in the account time zone, UTC-08:00)
@@ -192,6 +192,8 @@ Source: `SNOWFLAKE.ACCOUNT_USAGE` queries D1-D4 of `snowflake/15_monitoring.sql`
 | Dec 13 | Query acceleration | 0.001 |
 
 Total over the project so far: about **5.2 credits** (0.062 + 0.018 + 1.875 + 1.277 + 1.129 + 0.867 + 0.001 = 5.229). At the baseline the total was about 4.1.
+
+**Which figure came from where, and when.** The tables above (D1 and D2: 1.110, 1.034, 1.129 and the 5.2 total) were read by the owner from `SNOWFLAKE.ACCOUNT_USAGE` as ACCOUNTADMIN on 2026-12-13, after batch 2. The figure 1.416 for the same day (2026-12-13) was read on 2026-12-14 from `INFORMATION_SCHEMA.WAREHOUSE_METERING_HISTORY` as ROLE_ENGINEER. The exact clock time of either read was not recorded. The day 2026-12-13 was still accumulating when the owner read 1.034 (the warehouse kept being used after that read, and metering views also lag), so 1.034 was right at the time it was read and 1.416 was right at the later read; treat the later figure as the better estimate of the full day. The two sources are different views, so small differences on other days are not reconciled here (for example 2026-12-10: 0.060 from ACCOUNT_USAGE, 0.044 from INFORMATION_SCHEMA; 2026-12-12 is 1.110 in both).
 
 **D3, compute pool at the time of the check:** `SYSTEM_COMPUTE_POOL_CPU` ACTIVE, 1 service, 1 active node, auto-suspend 300 s, `resumed_on` still Dec 12 06:56, so it never
 suspended and ran continuously, about 0.11 credit per hour. The owner then suspended it by hand (`ALTER COMPUTE POOL ... SUSPEND`; auto-resume is on). I did not run that command.

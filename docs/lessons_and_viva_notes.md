@@ -1,0 +1,61 @@
+# Lessons learned and viva notes
+
+Problems we actually hit, what each taught, and where the evidence is. Then likely viva questions with short answers drawn from our own results.
+State labels: "after batch 1" = as of 2025-12-31; "after batch 2" = as of 2026-01-31 (final).
+
+## Part 1: problems and lessons
+
+| # | Problem | What happened | Lesson | Evidence |
+|---|---|---|---|---|
+| 1 | Warehouse was ADAPTIVE, not X-Small | The warehouse created by hand had no size or auto-suspend, so requirement 4.20 was not met and ROLE_ENGINEER could not alter it | Check what the object really is (`SHOW WAREHOUSES`), not what you meant to create. Fixed by a script run as ACCOUNTADMIN that also re-applies grants (CREATE OR REPLACE drops them) | `snowflake/00_warehouse_fix_accountadmin.sql`, `PROGRESS.md` Issues |
+| 2 | `ERROR_ON_COLUMN_COUNT_MISMATCH` ignored | A COPY that uses `SELECT ... METADATA$FILENAME` (needed for `_source_file`) ignores this file-format option, so short or long rows still load | A documented option does not always apply. We kept the option as intent, added a shape check after loading (`05_verify_raw_load.sql`) and a second check in dbt, and wrote the limit down | `docs/snowflake_notes.md` section 4, `PROGRESS.md` Phase 3-4 decisions |
+| 3 | Cursor bind variable | The first `SP_LOAD_RAW_FILES` declared its file cursor in DECLARE with `:P_FOLDER`; Snowflake said "Bind variable not set" | What we observed: a bind variable (`:P_FOLDER`) inside a cursor query in DECLARE was rejected in our procedure. Building the query as a RESULTSET in the body worked, so we used that (we did not test other forms). Show the diff before re-running | `PROGRESS.md` Issues, `snowflake/07_sp_load_raw_files.sql` |
+| 4 | `rows_rejected` is not "bad rows" | It counts only records Snowflake cannot parse (e.g. an unclosed quote), not rows with the wrong number of fields | Name a metric by what it measures. We documented it rather than inventing a check the procedure could not make | `docs/snowflake_notes.md` section 4, `docs/phase4_test_evidence.md` |
+| 5 | ON_ERROR choice | `CONTINUE` would mark a file loaded forever even if rows were dropped; `ABORT_STATEMENT` is too blunt for a procedure | `SKIP_FILE` is all-or-nothing, writes FAILED to AUDIT_LOG and the file is retried until fixed. The user approved it | `PROGRESS.md` Phase 4 decisions |
+| 6 | Transient versus permanent tables and clones | dbt creates tables TRANSIENT by default. Snowflake refuses to clone a transient table into a permanent schema, so the first Phase 9 proof schema stayed empty | Know the table type before you plan a clone or a backup. Snapshots were set `transient: false` and the setting was **verified live**, not trusted from reading adapter code | `docs/phase9_test_evidence.md`, `PROGRESS.md` Phase 7-8 decisions |
+| 7 | Snapshot history cannot be rebuilt | A full refresh or a replace of a snapshot table deletes all history | Rule in CLAUDE.md: never `--full-refresh` snapshots; baseline and post-batch-2 zero-copy backups in INTERMEDIATE, with matching content fingerprints (`HASH_AGG`) | `snowflake/13_snapshot_backup.sql`, `16_snapshot_backup_postbatch2.sql`; re-read 2026-12-13 |
+| 8 | `dbt_valid_from` is a run time | The snapshot stamps when `dbt snapshot` ran (UTC, 8 hours ahead of the account clock), not when the customer's city changed. Batch 2 describes January 2026 but the new versions say December 2026 | The `check` strategy only sees that a value differs. History means "we saw this change then". The source had no reliable "updated at", so the `timestamp` strategy would have made false versions | `docs/batch2_simulation_evidence.md` 2.3 |
+| 9 | The `--prune` deletion and the container runtime | The Phase 10 deploy used `--replace --prune`, which deleted `pyproject.toml` and `.streamlit/config.toml` that Snowflake had created; the app failed with "pyproject.toml does not exist". We also found the app was on the **container runtime**, not the warehouse runtime we planned, and had not checked `DESCRIBE STREAMLIT` after the first deploy | After the first deploy, read back what was really created. Never use `--prune` unless every needed file is in the artifacts list. `environment.yml` is not used on the container runtime | `PROGRESS.md` Phase 10 decisions, `docs/dashboard.md` |
+| 10 | Two-pass dbt selection and cross-layer tests | My first selection left 20 nodes in neither pass and ran 2 tests twice (found by the node comparison the user asked for). Later, on the first real refresh, 2 tests that read a mart and a staging table failed in pass 1, because new staging met old marts | A coverage check (270 = 137 + 133, then 135 + 135) beats trusting a selector. Tests that read two layers belong with the later layer: `--indirect-selection cautious`. Part A could not show this because no data had changed | `docs/automation.md`, `docs/batch2_simulation_evidence.md` 2.2, 2.5, 3 row C |
+| 11 | D7: promotion 9 uplift was +73.2%, not +89.8% | I predicted +89.8% from the batch 2 profile, which compares promotion days only with other January days. The dbt model uses the whole data range as baseline, so the baseline changed (and promotions 1-8 moved by 0.3 to 2.1 points) | Two correct numbers with different definitions are not a bug, but you must say which definition each uses. The prediction was left as written. The dashboard says uplift is a comparison, not proof of cause (festive peaks lift non-promotion days too) | `docs/batch2_simulation_evidence.md` section 3 row A |
+| 12 | A string comparison of tier names | My first tier-change query printed 0 for "Silver to Gold" because it compared names as text with `>` | Compare explicit old -> new pairs for categories. Tell the user about my own mistake and give the corrected table (9 / 9 / 9 / 9) | `docs/batch2_simulation_evidence.md` 2.3 |
+| 13 | ACCOUNT_USAGE and INFORMATION_SCHEMA spell values differently | `SCHEDULED_FROM` is `EXECUTE_TASK` in ACCOUNT_USAGE and `EXECUTE TASK` in INFORMATION_SCHEMA | Filters on status-like columns must allow both spellings; check a value in the source before you filter on it | `docs/automation.md` |
+| 14 | The compute pool never suspended | Stopping the Streamlit app did not suspend `SYSTEM_COMPUTE_POOL_CPU`; it ran continuously (about 0.11 credit per hour) and in part B used more credits than the warehouse | Read the cost, do not assume it. Runbook rule: `SHOW COMPUTE POOLS` after every session and suspend if ACTIVE | `docs/automation.md`, `docs/dashboard.md`; pool read as SUSPENDED 2026-12-13 |
+| 15 | Windows line endings and hashes | A Windows clone with `core.autocrlf true` converts committed LF files to CRLF, so SHA-256 of the checked-out CSVs differs from freshly generated files | Reproducibility checks must control line endings: clone with `core.autocrlf false` or normalise before hashing. Content was identical | `docs/data_generation.md`, `README.md` |
+| 16 | `python -I` breaks local imports | Isolated mode drops the script's folder from `sys.path`, so `import config` failed | Use plain `python` for our own scripts; reserve `-I` for reading untrusted files | `docs/data_generation.md` |
+| 17 | Documentation drift | Three files still said the scratch schemas awaited a drop, although they had been dropped on 2026-12-12 at 06:27 | Verify a documented "pending" item against the system before repeating it. `build_data_dictionary.py --check` now stops the dictionary drifting from the code | `PROGRESS.md`, `scripts/build_data_dictionary.py` |
+| 18 | Dictionary check found undocumented snapshot columns | The snapshots had `name`, `registration_date`, `stock_quantity` etc. with no yml description | The check made the gap visible; the script now inherits the description from the upstream staging model and labels dbt's own `dbt_updated_at` | `docs/data_dictionary.md` "Origin" column |
+
+## Part 2: likely viva questions
+
+**Q1. Why is RAW all VARCHAR?** Decision D12: RAW must hold the original data as-is, including the 1% defects (duplicates, padded status, blanks). A failed cast would drop or change rows at load time. Staging casts with TRY_CAST and guard tests make sure no row is silently lost (`assert_stg_*_no_dropped_keys`).
+
+**Q2. What is in the audit table and who writes it?** `RAW.AUDIT_LOG`: table, file, rows loaded, rows rejected, status, load time (the six required columns) plus run id, rows parsed, error message, query id, load method. `SP_LOAD_RAW_FILES` writes one row per file and one NO_NEW_FILES row for an empty run. 16 rows on 2026-12-13 after batch 2.
+
+**Q3. How does the procedure avoid loading a file twice?** It skips files whose path is already in a table's `_source_file` or in AUDIT_LOG, and Snowflake's own 64-day load metadata also blocks a repeat. We never use FORCE. The idempotency run after batch 2 loaded nothing and wrote 0 new snapshot rows.
+
+**Q4. Explain Time Travel and zero-copy clone, and how you used them.** Time Travel lets you query or restore a table as it was within the retention period (1 day here). A clone copies metadata, not data, until the copy changes. We demonstrated both on a clone of `RAW.PRODUCTS` (4.23-4.25) and used clones as snapshot backups. Time Travel is not a backup with 1 day of retention.
+
+**Q5. Why are snapshots permanent but marts transient?** Marts can be rebuilt from RAW in minutes, so the cheaper transient type is fine. A snapshot's history exists nowhere else, so it is permanent and cloned to backups.
+
+**Q6. Which snapshot strategy and why?** `check` on city, email, loyalty_score (customers) and price, category (products). The source has no business "updated at", and `_loaded_at` is the file load time, so `timestamp` would create false versions.
+
+**Q7. What did batch 2 prove?** 115 customer versions and 30 product versions were closed and replaced, with 0 gaps and 0 mismatches against the batch 1 and 2 files; net revenue went from 7,152,291.73 to 7,433,389.45; tiers stayed 1194 / 588 / 218 because 36 customers moved 9 in each direction.
+
+**Q8. What is net revenue and why not `order_total`?** Net revenue counts Completed orders only (D1). `order_total` includes Cancelled and Returned orders. The dashboard uses `net_revenue` and never `order_total`, and a test makes orders, items and customers agree (difference 0).
+
+**Q9. How do you define uplift, and what is its limit?** (Avg daily revenue during - avg daily revenue outside the windows of that category) / outside, over the whole data range (D7). Seasonal peaks also raise non-promotion days, so it is a comparison, not proof of cause. The page says so.
+
+**Q10. How is the dashboard secured?** ROLE_ANALYST has USAGE on the app and SELECT on MARTS only. The app itself runs with its owner's rights (ROLE_ENGINEER), so "MARTS only" is enforced by code and `run_queries.py`, not by Snowflake. A production version would use a dedicated MARTS-only role as owner.
+
+**Q11. Why a two-pass dbt build?** To review staging and intermediate results before the marts are built ("review before publishing", 7.3). Tests that read a mart run in pass 2. Coverage is proven: 135 + 135 = 270 nodes, none twice, none missed.
+
+**Q12. What failed on the first real refresh?** Two cross-layer tests (a row-count test and a repeat-month test) failed in pass 1 because new staging met old marts. The pipeline stopped by design, nothing downstream was built, and the fix was `--indirect-selection cautious`.
+
+**Q13. What does it cost?** About 5.2 credits in total by 2026-12-13. The compute pool for the dashboard cost more than the warehouse. Rule: suspend the pool after every session.
+
+**Q14. How do you know the data generator is repeatable?** Seeded (`SEED = 360`); all 14 files had identical SHA-256 across two runs, and again in a fresh clone (with `core.autocrlf false`).
+
+**Q15. What would you do next in production?** A dedicated dashboard role, a Task schedule with alerts, Time Travel retention longer than 1 day on snapshots, a snapshot `updated_at` from the source, an external stage for files, and a scratch-schema swap so a failing mart test cannot publish bad data.
+
+**Q16. What is not delivered?** The optional Power BI view (6.11). Open at hand-in: the owner's comparison of the dashboard after "Refresh data" with batch 2 evidence 2.4, and the batch 2 screenshots.

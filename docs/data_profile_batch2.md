@@ -138,6 +138,8 @@ HIGH_DEMAND products (units >= p95 and > 0): [13, 15, 31, 55, 102, 122, 123, 157
 |---|---|---|---|---|---|---|
 | 9 | Home | 2026-01-12 to 2026-01-21 | 2,485 | 1,309 | +89.8% | +89.8% |
 
+_Note (added 2026-12-14): in this report the "outside" baseline of promotion 9 is the other days of **January 2026 only** (1,309 per day), so +89.8% is the profile report's figure. The dbt model `int_promotion_performance` and the dashboard use the whole data range 2024-01-01 to 2026-01-31 (1,435 per day, decision D7) and show **+73.2%**. Both are correct for their own baseline._
+
 _Caveat (D7): seasonal peaks can raise the outside-window average too, so uplift is a comparison, not proof of cause._
 
 ## 4. Check summary
